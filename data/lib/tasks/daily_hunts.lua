@@ -415,7 +415,13 @@ function DailyHunts.openBox(player, item, tier)
 		local entry = pickWeighted(box.items)
 		local reward = player:addItem(entry[1], entry[2])
 		if reward then
-			table.insert(got, reward:getNameDescription())
+			local itemType = ItemType(entry[1])
+			if entry[2] > 1 then
+				table.insert(got, entry[2] .. ' ' .. itemType:getPluralName())
+			else
+				local article = itemType:getArticle()
+				table.insert(got, (article ~= '' and (article .. ' ') or '') .. itemType:getName())
+			end
 		end
 	end
 	position:sendMagicEffect(CONST_ME_GIFT_WRAPS or CONST_ME_MAGIC_GREEN or 13)
