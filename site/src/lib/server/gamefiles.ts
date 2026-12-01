@@ -293,6 +293,7 @@ export const CONFIG_FIELDS = [
 	{ key: 'kickIdlePlayerAfterMinutes', label: 'Kick idle players after (minutes)', kind: 'number' },
 	{ key: 'maxPlayers', label: 'Max players online', kind: 'number', hint: '0: no limit' },
 	{ key: 'freePremium', label: 'Everyone is premium', kind: 'boolean' },
+	{ key: 'corpseOwnerEnabled', label: 'Corpse ownership', kind: 'boolean', hint: 'Only the killer (or their party) may open a fresh monster corpse for its first seconds' },
 	{ key: 'killsDayRedSkull', label: 'Kills a day for a red skull', kind: 'number' },
 	{ key: 'killsWeekRedSkull', label: 'Kills a week for a red skull', kind: 'number' },
 	{ key: 'killsMonthRedSkull', label: 'Kills a month for a red skull', kind: 'number' },
