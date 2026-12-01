@@ -1792,7 +1792,7 @@ void Player::death(Creature* lastHitCreature)
 					level = 1;
 					experience = 0;
 					levelPercent = 0;
-					capacity = 400;
+					capacity = 400 * 100;
 					health = 150;
 					healthMax = 150;
 					mana = 0;
@@ -1818,8 +1818,11 @@ void Player::death(Creature* lastHitCreature)
 					lastLoginSaved = 0;
 					lastLogout = 0;
 
-					// Restart storages
-					storageMap.clear();
+					// Restart storages (quests, tasks and the rest), except
+					// achievements. The Journal has no storage of its own: it
+					// shows the quest storages.
+					storageMap.erase(storageMap.begin(), storageMap.lower_bound(PSTRG_ACHIEVEMENTS_RANGE_START));
+					storageMap.erase(storageMap.lower_bound(PSTRG_ACHIEVEMENTS_RANGE_START + PSTRG_ACHIEVEMENTS_RANGE_SIZE), storageMap.end());
 					outfits.clear();
 
 					// Restart items

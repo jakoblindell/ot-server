@@ -385,6 +385,12 @@ static constexpr int32_t PSTRG_RESERVED_RANGE_SIZE = 10000000;
 static constexpr int32_t PSTRG_OUTFITS_RANGE_START = (PSTRG_RESERVED_RANGE_START + 1000);
 static constexpr int32_t PSTRG_OUTFITS_RANGE_SIZE = 500;
 
+//Achievements (data/lib/achievements): unlocked at START + id, progress at
+//START + 500 + id, ids 1..499. A Rookgaard reset on death keeps this range
+//[48000 - 49000[
+static constexpr int32_t PSTRG_ACHIEVEMENTS_RANGE_START = 48000;
+static constexpr int32_t PSTRG_ACHIEVEMENTS_RANGE_SIZE = 1000;
+
 #define IS_IN_KEYRANGE(key, range) (key >= PSTRG_##range##_START && ((key - PSTRG_##range##_START) <= PSTRG_##range##_SIZE))
 
 #endif

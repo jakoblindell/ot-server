@@ -13,8 +13,10 @@
 
 dofile('data/lib/achievements/achievements_config.lua')
 
-local UNLOCKED_BASE = 48000
-local PROGRESS_BASE = 48500
+-- The range is defined in src/const.h (PSTRG_ACHIEVEMENTS_RANGE_START): a
+-- Rookgaard reset on death keeps it
+local UNLOCKED_BASE = PSTRG_ACHIEVEMENTS_RANGE_START
+local PROGRESS_BASE = PSTRG_ACHIEVEMENTS_RANGE_START + 500
 
 local byId, byEvent = {}, {}
 for _, achievement in ipairs(Achievements.list) do
