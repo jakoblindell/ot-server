@@ -65,6 +65,9 @@ local function readSpawns()
 	end
 	local xml = file:read('*a')
 	file:close()
+	-- Drop empty self-closing <spawn ... />: otherwise the pattern below runs
+	-- on to the next </spawn> and counts that spawn's monsters at this centre
+	xml = xml:gsub('<spawn [^>]-/>', '')
 	for cx, cy, block in xml:gmatch('<spawn centerx="(%d+)" centery="(%d+)"[^>]*>(.-)</spawn>') do
 		local area = DailyHunts.areaAt(tonumber(cx), tonumber(cy))
 		if area ~= 'excluded' then
