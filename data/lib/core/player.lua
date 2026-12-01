@@ -67,6 +67,17 @@ function Player.isUsingOtClient(self)
 	return self:getClient().os >= CLIENTOS_OTCLIENT_LINUX
 end
 
+-- Gives `count` of an item the way an NPC trade or monster loot does: one
+-- stack of `count` if it is stackable, otherwise `count` items, each with its
+-- normal charges. (Player:addItem(id, count) reads count as the charges of an
+-- item that has charges.)
+function Player.addItemAmount(self, itemId, count)
+	if ItemType(itemId):isStackable() then
+		return self:addItem(itemId, count)
+	end
+	return self:addItem(itemId, count, true, 0)
+end
+
 -- Player:sendExtendedOpcode(opcode, buffer) is implemented in C++
 -- (ProtocolGame::sendExtendedOpcode): it also reaches the browser client,
 -- which this Lua version (OTClient only) left out. A buffer over 8 KB goes in
