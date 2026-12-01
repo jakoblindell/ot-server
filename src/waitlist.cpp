@@ -26,11 +26,12 @@
 extern ConfigManager g_config;
 extern Game g_game;
 
-WaitListIterator WaitingList::findClient(const Player* player, uint32_t& slot)
+WaitListIterator WaitingList::findClient(const Player* player, uint32_t& slot, WaitList*& list)
 {
 	slot = 1;
 	for (auto it = priorityWaitList.begin(), end = priorityWaitList.end(); it != end; ++it) {
 		if (it->playerGUID == player->getGUID()) {
+			list = &priorityWaitList;
 			return it;
 		}
 		++slot;
@@ -38,10 +39,12 @@ WaitListIterator WaitingList::findClient(const Player* player, uint32_t& slot)
 
 	for (auto it = waitList.begin(), end = waitList.end(); it != end; ++it) {
 		if (it->playerGUID == player->getGUID()) {
+			list = &waitList;
 			return it;
 		}
 		++slot;
 	}
+	list = nullptr;
 	return waitList.end();
 }
 
@@ -81,12 +84,13 @@ bool WaitingList::clientLogin(const Player* player)
 	WaitingList::cleanupList(waitList);
 
 	uint32_t slot;
+	WaitList* list;
 
-	auto it = findClient(player, slot);
-	if (it != waitList.end()) {
+	auto it = findClient(player, slot, list);
+	if (list) {
 		if ((g_game.getPlayersOnline() + slot) <= maxPlayers) {
 			//should be able to login now
-			waitList.erase(it);
+			list->erase(it);
 			return true;
 		}
 
@@ -108,8 +112,9 @@ bool WaitingList::clientLogin(const Player* player)
 uint32_t WaitingList::getClientSlot(const Player* player)
 {
 	uint32_t slot;
-	auto it = findClient(player, slot);
-	if (it == waitList.end()) {
+	WaitList* list;
+	findClient(player, slot, list);
+	if (!list) {
 		return 0;
 	}
 	return slot;
