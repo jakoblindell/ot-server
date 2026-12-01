@@ -13,12 +13,25 @@ local skillNameConfig = {
 	[SKILL_FIST] = "Fist Fighting"
 }
 
-local function ltrim(s)
+local usage = "Usage: !physicaldamage monster name, skill (1-300), vocation, weapon, ammunition"
+
+-- An empty part counts as left out
+local function trim(s)
 	if s == nil then
 		return s
 	end
 	
-	return s:match'^%s*(.*)'
+	s = s:match'^%s*(.-)%s*$'
+	if s == "" then
+		return nil
+	end
+	return s
+end
+
+local function sendUsage(player, reason)
+	player:sendCancelMessage(reason)
+	player:sendTextMessage(MESSAGE_STATUS_CONSOLE_BLUE, reason .. "\n" .. usage)
+	return false
 end
 
 local function getWeapon(player)
@@ -89,9 +102,9 @@ local function setVocationDamageIncrease(vocationId, damage)
 	return damage
 end
 
-local function getDefense(creature, random1, random2)
-	local totalDefense = creature:getType():getDefense() + 1
-	local defenseSkill = creature:getType():getSkill()
+local function getDefense(monsterType, random1, random2)
+	local totalDefense = monsterType:getDefense() + 1
+	local defenseSkill = monsterType:getSkill()
 	local formula = math.floor((5 * (defenseSkill) + 50) * totalDefense)
 	local randresult = math.floor(random1 % 100)
 
@@ -102,8 +115,8 @@ local function rshift(x, by)
   return math.floor(x / 2 ^ by)
 end
 
-local function getArmor(creature, rand)
-	local armor = creature:getType():getArmor()
+local function getArmor(monsterType, rand)
+	local armor = monsterType:getArmor()
 	if armor > 1 then
 		return rand % rshift(armor, 1) + rshift(armor, 1);
 	end
@@ -111,13 +124,13 @@ local function getArmor(creature, rand)
 	return armor
 end
 
-local function setPhysicalDamageBlock(creature, isCloseRange, damage, random1, random2, randomArmor)
-	if bit.band(creature:getType():getCombatImmunities(), COMBAT_PHYSICALDAMAGE) == COMBAT_PHYSICALDAMAGE then
+local function setPhysicalDamageBlock(monsterType, isCloseRange, damage, random1, random2, randomArmor)
+	if bit.band(monsterType:getCombatImmunities(), COMBAT_PHYSICALDAMAGE) == COMBAT_PHYSICALDAMAGE then
 		return 0
 	end
 	
 	if isCloseRange then
-		damage = damage + getDefense(creature, random1, random2)
+		damage = damage + getDefense(monsterType, random1, random2)
 	end
 	
 	if damage >= 0 then
@@ -125,7 +138,7 @@ local function setPhysicalDamageBlock(creature, isCloseRange, damage, random1, r
 	end
 	
 	if damage < 0 then
-		damage = damage + getArmor(creature, randomArmor)
+		damage = damage + getArmor(monsterType, randomArmor)
 		if damage >= 0 then
 			return 0
 		end
@@ -152,27 +165,27 @@ local function isThrowableHit(weapon, ammunition, skillValue, rand)
 	return false
 end
 
-local function getTotalDamage(creature, weapon, ammunition, vocation, attack, skillValue, fightMode)
+local function getTotalDamage(monsterType, weapon, ammunition, vocation, attack, skillValue, fightMode)
 	local damage = setVocationDamageIncrease(vocation:getId(), getDamage(attack, skillValue, fightMode, os.rand(), os.rand()))
 	local minDamage = setVocationDamageIncrease(vocation:getId(), getDamage(attack, skillValue, fightMode, 0, 0))
 	local maxDamage = setVocationDamageIncrease(vocation:getId(), getDamage(attack, skillValue, fightMode, 99, 99))
 	
 	if weapon ~= nil and weapon:getWeaponType() == WEAPON_DISTANCE then
 		if isThrowableHit(weapon, ammunition, skillValue, os.rand()) then
-			damage = setPhysicalDamageBlock(creature, false, damage, os.rand(), os.rand(), os.rand())
+			damage = setPhysicalDamageBlock(monsterType, false, damage, os.rand(), os.rand(), os.rand())
 		else
 			damage = 0
 		end
 		minDamage = 0
 		if isThrowableHit(weapon, ammunition, skillValue, 0) then
-			maxDamage = setPhysicalDamageBlock(creature, false, maxDamage, 0, 0, 0)
+			maxDamage = setPhysicalDamageBlock(monsterType, false, maxDamage, 0, 0, 0)
 		else
 			maxDamage = 0
 		end
 	else
-		damage = setPhysicalDamageBlock(creature, true, damage, os.rand(), os.rand(), os.rand())
-		minDamage = setPhysicalDamageBlock(creature, true, minDamage, 99, 99, rshift(creature:getType():getArmor(), 1) + 1)
-		maxDamage = setPhysicalDamageBlock(creature, true, maxDamage, 0, 0, 0)
+		damage = setPhysicalDamageBlock(monsterType, true, damage, os.rand(), os.rand(), os.rand())
+		minDamage = setPhysicalDamageBlock(monsterType, true, minDamage, 99, 99, rshift(monsterType:getArmor(), 1) + 1)
+		maxDamage = setPhysicalDamageBlock(monsterType, true, maxDamage, 0, 0, 0)
 	end
 	
 	local container = {}
@@ -183,30 +196,35 @@ local function getTotalDamage(creature, weapon, ammunition, vocation, attack, sk
 end
 
 function onSay(player, words, param)
-	local split = param:split(",")
-	local creatureName = ltrim(split[1])
-	local skillValueNumber = ltrim(split[2])
-	local vocationName = ltrim(split[3])
-	local weaponName = ltrim(split[4])
-	local ammunitionName = ltrim(split[5])
-
-	local creature = Creature("Troll")
-	if creatureName ~= nil then
-		creature = Creature(creatureName)
-		if creature == nil then
-			player:sendCancelMessage("The monster does not exist.")
-			return false
-		end
-	else
-		creatureName = creature:getName()
+	-- Shows a monster's exact armor, defense and skill: staff only
+	if not player:getGroup():getAccess() then
+		return true
 	end
+
+	if player:getAccountType() < ACCOUNT_TYPE_GAMEMASTER then
+		return false
+	end
+
+	local split = param:split(",")
+	local creatureName = trim(split[1])
+	local skillValueNumber = trim(split[2])
+	local vocationName = trim(split[3])
+	local weaponName = trim(split[4])
+	local ammunitionName = trim(split[5])
+
+	-- A monster type, so a player's or NPC's name is not accepted and the
+	-- monster does not have to be on the map
+	local monsterType = MonsterType(creatureName or "Troll")
+	if monsterType == nil then
+		return sendUsage(player, "The monster does not exist.")
+	end
+	creatureName = monsterType:getName()
 	
 	local weapon = getWeapon(player)
 	if weaponName ~= nil then
 		weapon = ItemType(weaponName)
 		if weapon == nil or weapon:getWeaponType() == WEAPON_NONE or weapon:getWeaponType() == WEAPON_SHIELD or weapon:getWeaponType() == WEAPON_AMMO or weapon:getWeaponType() == WEAPON_WAND then
-			player:sendCancelMessage("The weapon does not exist.")
-			return false
+			return sendUsage(player, "The weapon does not exist.")
 		end
 	else
 		if weapon ~= nil then
@@ -218,8 +236,7 @@ function onSay(player, words, param)
 	if ammunitionName ~= nil then
 		ammunition = ItemType(ammunitionName)
 		if ammunition == nil or ammunition:getWeaponType() ~= WEAPON_AMMO then
-			player:sendCancelMessage("The ammunition does not exist.")
-			return false
+			return sendUsage(player, "The ammunition does not exist.")
 		end
 	else
 		if ammunition ~= nil then
@@ -235,25 +252,20 @@ function onSay(player, words, param)
 	
 	local skillValue = player:getSkillLevel(skillType)
 	if skillValueNumber ~= nil then
-		if tonumber(skillValueNumber) > 0 then
-			if tonumber(skillValueNumber) <= 300 then
-				skillValue = tonumber(skillValueNumber)
-			else
-				player:sendCancelMessage("The skill value has to be no bigger than 300.")
-				return false
-			end
-		else
-			player:sendCancelMessage("The skill value has to be a number and greater than zero.")
-			return false
+		local number = tonumber(skillValueNumber)
+		if number == nil or number <= 0 then
+			return sendUsage(player, "The skill value has to be a number and greater than zero.")
+		elseif number > 300 then
+			return sendUsage(player, "The skill value has to be no bigger than 300.")
 		end
+		skillValue = number
 	end
 	
 	local vocation = player:getVocation()
 	if vocationName ~= nil then
 		vocation = Vocation(vocationName)
 		if vocation == nil then
-			player:sendCancelMessage("The vocation does not exist.")
-			return false
+			return sendUsage(player, "The vocation does not exist.")
 		end
 	else
 		vocationName = vocation:getName()
@@ -270,15 +282,15 @@ function onSay(player, words, param)
 	end
 	player:sendTextMessage(MESSAGE_STATUS_CONSOLE_BLUE, commandStr)
 	
-	local offensiveDamageContainer = getTotalDamage(creature, weapon, ammunition, vocation, attack, skillValue, FIGHTMODE_ATTACK)
-	local balancedDamageContainer = getTotalDamage(creature, weapon, ammunition, vocation, attack, skillValue, FIGHTMODE_BALANCED)
-	local defensiveDamageContainer = getTotalDamage(creature, weapon, ammunition, vocation, attack, skillValue, FIGHTMODE_DEFENSE)
+	local offensiveDamageContainer = getTotalDamage(monsterType, weapon, ammunition, vocation, attack, skillValue, FIGHTMODE_ATTACK)
+	local balancedDamageContainer = getTotalDamage(monsterType, weapon, ammunition, vocation, attack, skillValue, FIGHTMODE_BALANCED)
+	local defensiveDamageContainer = getTotalDamage(monsterType, weapon, ammunition, vocation, attack, skillValue, FIGHTMODE_DEFENSE)
 
 	local message = ""
 	message = message .. "Vocation: " .. vocation:getName() .. "\n"
 	message = message .. "Skill Name: " .. skillNameConfig[skillType] .. ", Skill Value: " .. skillValue .. "\n"
 	message = message .. "Weapon: " .. (weaponName or 'none') .. " (atk: " .. attack .. ")\n"
-	message = message .. "Creature: " .. creatureName .. " (arm: " .. creature:getType():getArmor() .. ", def: " .. creature:getType():getDefense() .. ", skill: " .. creature:getType():getSkill() .. ")\n"
+	message = message .. "Creature: " .. creatureName .. " (arm: " .. monsterType:getArmor() .. ", def: " .. monsterType:getDefense() .. ", skill: " .. monsterType:getSkill() .. ")\n"
 	message = message .. "\nOffensive Fighting Damage\n"
 	message = message .. "Min: " .. offensiveDamageContainer[1] .. ", Max: " .. offensiveDamageContainer[2] .. "\n"
 	message = message .. "\nBalanced Fighting Damage\n"
@@ -287,10 +299,10 @@ function onSay(player, words, param)
 	message = message .. "Min: " .. defensiveDamageContainer[1] .. ", Max: " .. defensiveDamageContainer[2] .. "\n"
 	
 	message = message .. "\nFirst 100 Hits Damage Simulator in Offensive Fighting\n"
-	local creatureHealth = creature:getType():getMaxHealth()
+	local creatureHealth = monsterType:getMaxHealth()
 	local creatureHitsTillDeath = 1
 	for i=1,100 do
-		local damageContainer = getTotalDamage(creature, weapon, ammunition, vocation, attack, skillValue, FIGHTMODE_ATTACK)
+		local damageContainer = getTotalDamage(monsterType, weapon, ammunition, vocation, attack, skillValue, FIGHTMODE_ATTACK)
 		message = message .. "Hit: " .. i .. ", Damage: " .. damageContainer[0] .. "\n"
 		creatureHealth = creatureHealth + damageContainer[0]
 		if creatureHealth > 0 then
@@ -299,9 +311,9 @@ function onSay(player, words, param)
 	end
 
 	if creatureHealth <= 0 then
-		message = message .. "\nIt would take you approximately " .. creatureHitsTillDeath .. " hits to slain " .. creature:getName() .. ".\n"
+		message = message .. "\nIt would take you approximately " .. creatureHitsTillDeath .. " hits to slain " .. creatureName .. ".\n"
 	else
-		message = message .. "\nIt would take you more than 100 hits to slain " .. creature:getName() .. ".\n"
+		message = message .. "\nIt would take you more than 100 hits to slain " .. creatureName .. ".\n"
 	end
 	player:showTextDialog(weapon and weapon:getId() or 2950, message, false)
 	return false
