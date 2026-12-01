@@ -23,6 +23,8 @@
 #include "game.h"
 #include "bed.h"
 
+#include <unordered_set>
+
 extern Game g_game;
 
 void IOMapSerialize::loadHouseItems(Map* map)
@@ -84,6 +86,9 @@ bool IOMapSerialize::saveHouseItems()
 	DBInsert stmt("INSERT INTO `tile_store` (`house_id`, `data`) VALUES ");
 
 	PropWriteStream stream;
+	//blocking tiles next to houses (walls with hung items) are saved with the
+	//first house that touches them; tracked per save, the map is not changed
+	std::unordered_set<const Tile*> savedNeighbours;
 	for (const auto& it : g_game.map.houses.getHouses()) {
 		//save house items
 		House* house = it.second;
@@ -104,7 +109,7 @@ bool IOMapSerialize::saveHouseItems()
 			for (Direction direction : directions) {
 				Position position = getNextPosition(direction, tile->getPosition());
 				Tile* nextTile = g_game.map.getTile(position);
-				if (nextTile && nextTile->hasFlag(TILESTATE_BLOCKSOLID) && !nextTile->hasFlag(TILESTATE_PROTECTIONZONE)) {
+				if (nextTile && nextTile->hasFlag(TILESTATE_BLOCKSOLID) && !nextTile->hasFlag(TILESTATE_PROTECTIONZONE) && savedNeighbours.insert(nextTile).second) {
 					saveTile(stream, nextTile);
 
 					size_t attributesSize;
@@ -116,8 +121,6 @@ bool IOMapSerialize::saveHouseItems()
 						}
 						stream.clear();
 					}
-
-					nextTile->setFlag(TILESTATE_PROTECTIONZONE);
 				}
 			}
 		}
