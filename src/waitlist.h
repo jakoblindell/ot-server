@@ -50,7 +50,8 @@ class WaitingList
 		WaitList waitList;
 
 		static uint32_t getTimeout(uint32_t slot);
-		WaitListIterator findClient(const Player* player, uint32_t& slot);
+		// Sets list to the list the entry is in (nullptr if in neither)
+		WaitListIterator findClient(const Player* player, uint32_t& slot, WaitList*& list);
 		static void cleanupList(WaitList& list);
 };
 
