@@ -189,6 +189,7 @@ CREATE TABLE `houses` (
   `owner` int(11) NOT NULL,
   `paid` int(10) UNSIGNED NOT NULL DEFAULT '0',
   `warnings` int(11) NOT NULL DEFAULT '0',
+  `last_warning` int(10) UNSIGNED NOT NULL DEFAULT '0',
   `name` varchar(255) NOT NULL,
   `rent` int(11) NOT NULL DEFAULT '0',
   `town_id` int(11) NOT NULL DEFAULT '0',

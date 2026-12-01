@@ -31,6 +31,11 @@ class IOMapSerialize
 		static bool loadHouseInfo();
 		static bool saveHouseInfo();
 
+		// For Houses::payHouses, inside its transaction: one house's owner and
+		// rent fields, and the items on its own tiles (after an eviction)
+		static bool saveHouseRent(const House* house);
+		static bool saveHouseTileItems(const House* house);
+
 	protected:
 		static void saveItem(PropWriteStream& stream, const Item* item);
 		static void saveTile(PropWriteStream& stream, const Tile* tile);

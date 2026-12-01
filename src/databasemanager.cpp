@@ -103,6 +103,20 @@ bool DatabaseManager::updatePowerGamerColumns()
 	return db->executeQuery(alter.str());
 }
 
+bool DatabaseManager::updateHouseColumns()
+{
+	Database* db = Database::getInstance();
+	std::ostringstream query;
+	query << "SELECT `COLUMN_NAME` FROM `information_schema`.`columns` WHERE `TABLE_SCHEMA` = " << db->escapeString(g_config.getString(ConfigManager::MYSQL_DB))
+	      << " AND `TABLE_NAME` = 'houses' AND `COLUMN_NAME` = 'last_warning'";
+	if (db->storeQuery(query.str())) {
+		return true;
+	}
+
+	std::cout << "> Updating the houses table: time of the last rent warning" << std::endl;
+	return db->executeQuery("ALTER TABLE `houses` ADD COLUMN IF NOT EXISTS `last_warning` INT UNSIGNED NOT NULL DEFAULT 0 AFTER `warnings`");
+}
+
 bool DatabaseManager::isDatabaseSetup()
 {
 	Database* db = Database::getInstance();

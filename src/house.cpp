@@ -23,6 +23,7 @@
 
 #include "house.h"
 #include "iologindata.h"
+#include "iomapserialize.h"
 #include "game.h"
 #include "configmanager.h"
 #include "bed.h"
@@ -89,6 +90,7 @@ void House::setOwner(uint32_t guid, bool updateDatabase/* = true*/, Player* play
 		//reset paid date
 		paidUntil = 0;
 		rentWarnings = 0;
+		lastRentWarning = 0;
 	}
 
 	if (guid != 0) {
@@ -595,10 +597,46 @@ bool Houses::loadHousesXML(const std::string& filename)
 	return true;
 }
 
-void Houses::payHouses(RentPeriod_t rentPeriod) const
+namespace {
+
+// At most one rent warning per this time. Less than a day, so the daily
+// restart at a fixed local time still gives one warning each day when it
+// starts a little earlier than the day before (start-up time, daylight
+// saving), but extra restarts on the same day give none.
+constexpr time_t rentWarningInterval = 20 * 60 * 60;
+
+// Saves the result of one house's rent run in one transaction, so a crash
+// can't leave the payment, warning or eviction half saved: the owner (bank
+// balance, depot with the letter or the house's items), the house's rent
+// fields and, after an eviction, the items left in the house.
+bool saveRent(const House* house, Player* owner, bool evicted)
+{
+	DBTransaction transaction;
+	if (!transaction.begin()) {
+		return false;
+	}
+
+	if (owner && !IOLoginData::savePlayerInTransaction(owner)) {
+		return false;
+	}
+
+	if (!IOMapSerialize::saveHouseRent(house)) {
+		return false;
+	}
+
+	if (evicted && !IOMapSerialize::saveHouseTileItems(house)) {
+		return false;
+	}
+
+	return transaction.commit();
+}
+
+}
+
+bool Houses::payHouses(RentPeriod_t rentPeriod) const
 {
 	if (rentPeriod == RENTPERIOD_NEVER) {
-		return;
+		return true;
 	}
 
 	time_t currentTime = time(nullptr);
@@ -622,10 +660,15 @@ void Houses::payHouses(RentPeriod_t rentPeriod) const
 		Player player(nullptr);
 		if (!IOLoginData::loadPlayerById(&player, ownerId)) {
 			// Player doesn't exist, reset house owner
-			house->setOwner(0);
+			house->setOwner(0, false);
+			if (!saveRent(house, nullptr, false)) {
+				std::cout << "[Error - Houses::payHouses] Could not save the owner of house " << house->getId() << std::endl;
+				return false;
+			}
 			continue;
 		}
 
+		bool evicted = false;
 		if (player.getBankBalance() >= rent) {
 			player.setBankBalance(player.getBankBalance() - rent);
 
@@ -648,7 +691,15 @@ void Houses::payHouses(RentPeriod_t rentPeriod) const
 			}
 
 			house->setPaidUntil(paidUntil);
+			// the next unpaid rent starts again with the first warning
+			house->setPayRentWarnings(0);
+			house->setLastRentWarning(0);
 		} else {
+			if (house->getLastRentWarning() != 0 && currentTime < house->getLastRentWarning() + rentWarningInterval) {
+				// warned less than a day ago: no new warning on this start
+				continue;
+			}
+
 			if (house->getPayRentWarnings() < 7) {
 				int32_t daysLeft = 7 - house->getPayRentWarnings();
 
@@ -681,11 +732,19 @@ void Houses::payHouses(RentPeriod_t rentPeriod) const
 				letter->setText(ss.str());
 				g_game.internalAddItem(player.getDepotLocker(house->getTownId(), true), letter, INDEX_WHEREEVER, FLAG_NOLIMIT);
 				house->setPayRentWarnings(house->getPayRentWarnings() + 1);
+				house->setLastRentWarning(currentTime);
 			} else {
-				house->setOwner(0, true, &player);
+				// the house's items go to the owner's depot, saved below
+				// together with the emptied house
+				house->setOwner(0, false, &player);
+				evicted = true;
 			}
 		}
 
-		IOLoginData::savePlayer(&player);
+		if (!saveRent(house, &player, evicted)) {
+			std::cout << "[Error - Houses::payHouses] Could not save the rent of house " << house->getId() << std::endl;
+			return false;
+		}
 	}
+	return true;
 }
