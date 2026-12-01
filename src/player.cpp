@@ -3632,7 +3632,7 @@ void Player::removeAttacked(const Player* attacked)
 		return;
 	}
 
-	auto it = attackedSet.find(attacked->guid);
+	auto it = attackedSet.find(attacked->id);
 	if (it != attackedSet.end()) {
 		attackedSet.erase(it);
 	}
