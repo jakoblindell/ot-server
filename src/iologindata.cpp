@@ -23,6 +23,8 @@
 #include "passwords.h"
 #include "configmanager.h"
 #include "game.h"
+#include "databasetasks.h"
+#include "iomapserialize.h"
 
 extern ConfigManager g_config;
 extern Game g_game;
@@ -623,7 +625,21 @@ bool IOLoginData::savePlayer(Player* player)
 	}
 
 	//End the transaction
-	return transaction.commit();
+	if (!transaction.commit()) {
+		return false;
+	}
+
+	if (player->newCharacterResetPending) {
+		player->newCharacterResetPending = false;
+		player->newCharacterResetHouses.clear();
+
+		// An achievement unlocked just before the reset (the death itself)
+		// is written through the asynchronous queue: clear again behind it
+		std::ostringstream query;
+		query << "DELETE FROM `player_achievements` WHERE `player_id` = " << player->getGUID();
+		g_databaseTasks.addTask(query.str());
+	}
+	return true;
 }
 
 bool IOLoginData::savePlayerInTransaction(Player* player)
@@ -841,7 +857,35 @@ bool IOLoginData::savePlayerInTransaction(Player* player)
 		}
 	}
 
-	return storageQuery.execute();
+	if (!storageQuery.execute()) {
+		return false;
+	}
+
+	if (player->newCharacterResetPending) {
+		// Rookgaard reset (Player::resetToNewCharacter): the online time (the
+		// reset's lastLoginSaved = 0 made the UPDATE above add the whole epoch),
+		// the achievements the website shows (data/lib/achievements), and the
+		// released houses with their emptied tiles, in the same transaction
+		// as the reset character
+		query.str(std::string());
+		query << "UPDATE `players` SET `onlinetime` = 0 WHERE `id` = " << player->getGUID();
+		if (!db->executeQuery(query.str())) {
+			return false;
+		}
+
+		query.str(std::string());
+		query << "DELETE FROM `player_achievements` WHERE `player_id` = " << player->getGUID();
+		if (!db->executeQuery(query.str())) {
+			return false;
+		}
+
+		for (const House* house : player->newCharacterResetHouses) {
+			if (!IOMapSerialize::saveHouseRent(house) || !IOMapSerialize::saveHouseTileItems(house)) {
+				return false;
+			}
+		}
+	}
+	return true;
 }
 
 std::string IOLoginData::getNameByGuid(uint32_t guid)
