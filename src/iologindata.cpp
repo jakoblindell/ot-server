@@ -613,6 +613,21 @@ bool IOLoginData::saveItems(const Player* player, const ItemBlockList& itemList,
 
 bool IOLoginData::savePlayer(Player* player)
 {
+	DBTransaction transaction;
+	if (!transaction.begin()) {
+		return false;
+	}
+
+	if (!savePlayerInTransaction(player)) {
+		return false;
+	}
+
+	//End the transaction
+	return transaction.commit();
+}
+
+bool IOLoginData::savePlayerInTransaction(Player* player)
+{
 	if (player->getHealth() <= 0) {
 		player->changeHealth(1);
 	}
@@ -722,11 +737,6 @@ bool IOLoginData::savePlayer(Player* player)
 	query << "`blessings` = " << static_cast<uint32_t>(player->blessings);
 	query << " WHERE `id` = " << player->getGUID();
 
-	DBTransaction transaction;
-	if (!transaction.begin()) {
-		return false;
-	}
-
 	if (!db->executeQuery(query.str())) {
 		return false;
 	}
@@ -831,12 +841,7 @@ bool IOLoginData::savePlayer(Player* player)
 		}
 	}
 
-	if (!storageQuery.execute()) {
-		return false;
-	}
-
-	//End the transaction
-	return transaction.commit();
+	return storageQuery.execute();
 }
 
 std::string IOLoginData::getNameByGuid(uint32_t guid)

@@ -185,6 +185,13 @@ class House
 		uint32_t getPayRentWarnings() const {
 			return rentWarnings;
 		}
+		// when the last rent warning was sent (0: none since the rent was paid)
+		void setLastRentWarning(time_t time) {
+			lastRentWarning = time;
+		}
+		time_t getLastRentWarning() const {
+			return lastRentWarning;
+		}
 
 		void setTownId(uint32_t townId) {
 			this->townId = townId;
@@ -242,6 +249,7 @@ class House
 		HouseTransferItem* transferItem = nullptr;
 
 		time_t paidUntil = 0;
+		time_t lastRentWarning = 0;
 
 		uint32_t id;
 		uint32_t owner = 0;
@@ -301,7 +309,9 @@ class Houses
 
 		bool loadHousesXML(const std::string& filename);
 
-		void payHouses(RentPeriod_t rentPeriod) const;
+		// Charges due rents, warns or evicts owners who can't pay, and saves
+		// each result as it happens. False when a result could not be saved.
+		bool payHouses(RentPeriod_t rentPeriod) const;
 
 		const HouseMap& getHouses() const {
 			return houseMap;

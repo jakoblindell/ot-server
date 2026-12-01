@@ -50,6 +50,9 @@ class IOLoginData
 		static bool loadPlayerByName(Player* player, const std::string& name);
 		static bool loadPlayer(Player* player, DBResult_ptr result);
 		static bool savePlayer(Player* player);
+		// savePlayer without its own transaction, for a caller that saves the
+		// player together with other rows (house rent) in one transaction
+		static bool savePlayerInTransaction(Player* player);
 		static uint32_t getGuidByName(const std::string& name); 
 		static uint16_t canTransferMoneyToByName(const std::string& name);
 		static bool getGuidByNameEx(uint32_t& guid, bool& specialVip, std::string& name);
