@@ -2391,7 +2391,8 @@ static constexpr uint8_t EXTENDED_OPCODE_FREE_CAPACITY = 107;
 
 void ProtocolGame::enableFreeCapacity32()
 {
-	if (!player || player->isRemoved() || player->client.get() != this || freeCapacity32) {
+	// asking again (the client's module reloaded) gets the same answer
+	if (!player || player->isRemoved() || player->client.get() != this) {
 		return;
 	}
 
