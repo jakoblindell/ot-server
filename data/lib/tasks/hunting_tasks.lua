@@ -287,7 +287,7 @@ function handlers.report(npc, player, message)
 		player:addMoney(reward.gold)
 	end
 	for _, entry in ipairs(reward.items) do
-		player:addItem(entry[1], entry[2] or 1)
+		player:addItemAmount(entry[1], entry[2] or 1)
 	end
 	player:getPosition():sendMagicEffect(CONST_ME_MAGIC_BLUE or 12)
 	local lines = { 'Well done, %N! Your reward: ' .. rewardText(reward) .. '.' }

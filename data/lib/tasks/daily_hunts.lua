@@ -65,6 +65,9 @@ local function readSpawns()
 	end
 	local xml = file:read('*a')
 	file:close()
+	-- Drop empty self-closing <spawn ... />: otherwise the pattern below runs
+	-- on to the next </spawn> and counts that spawn's monsters at this centre
+	xml = xml:gsub('<spawn [^>]-/>', '')
 	for cx, cy, block in xml:gmatch('<spawn centerx="(%d+)" centery="(%d+)"[^>]*>(.-)</spawn>') do
 		local area = DailyHunts.areaAt(tonumber(cx), tonumber(cy))
 		if area ~= 'excluded' then
@@ -413,9 +416,15 @@ function DailyHunts.openBox(player, item, tier)
 	player:addMoney(gold)
 	if #box.items > 0 and math.random(100) <= box.itemChance then
 		local entry = pickWeighted(box.items)
-		local reward = player:addItem(entry[1], entry[2])
+		local reward = player:addItemAmount(entry[1], entry[2])
 		if reward then
-			table.insert(got, reward:getNameDescription())
+			local itemType = ItemType(entry[1])
+			if entry[2] > 1 then
+				table.insert(got, entry[2] .. ' ' .. itemType:getPluralName())
+			else
+				local article = itemType:getArticle()
+				table.insert(got, (article ~= '' and (article .. ' ') or '') .. itemType:getName())
+			end
 		end
 	end
 	position:sendMagicEffect(CONST_ME_GIFT_WRAPS or CONST_ME_MAGIC_GREEN or 13)

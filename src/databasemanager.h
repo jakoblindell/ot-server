@@ -35,6 +35,9 @@ class DatabaseManager
 		// Znote's power gamers columns (data/globalevents/scripts/powergamers.lua),
 		// for databases created before deploy/db/04-powergamers.sql
 		static bool updatePowerGamerColumns();
+		// Time of the last rent warning (houses.last_warning), for databases
+		// created before it was in sabrehaven.sql
+		static bool updateHouseColumns();
 
 		static bool getDatabaseConfig(const std::string& config, int32_t& value);
 		static void registerDatabaseConfig(const std::string& config, int32_t value);

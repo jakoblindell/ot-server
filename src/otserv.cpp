@@ -249,6 +249,10 @@ void mainLoader(int, char*[], ServiceManager* services)
 		startupErrorMessage("Unable to update the znote_players table.");
 		return;
 	}
+	if (!DatabaseManager::updateHouseColumns()) {
+		startupErrorMessage("Unable to update the houses table.");
+		return;
+	}
 	g_databaseTasks.start();
 
 	if (g_config.getBoolean(ConfigManager::OPTIMIZE_DATABASE) && !DatabaseManager::optimizeTables()) {
@@ -315,13 +319,6 @@ void mainLoader(int, char*[], ServiceManager* services)
 	std::cout << ">> Initializing gamestate" << std::endl;
 	g_game.setGameState(GAME_STATE_INIT);
 
-	// Game client protocols
-	services->add<ProtocolGame>(g_config.getNumber(ConfigManager::GAME_PORT));
-	services->add<ProtocolLogin>(g_config.getNumber(ConfigManager::LOGIN_PORT));
-
-	// OT protocols
-	services->add<ProtocolStatus>(g_config.getNumber(ConfigManager::STATUS_PORT));
-
 	RentPeriod_t rentPeriod;
 	std::string strRentPeriod = asLowerCaseString(g_config.getString(ConfigManager::HOUSE_RENT_PERIOD));
 
@@ -337,7 +334,19 @@ void mainLoader(int, char*[], ServiceManager* services)
 		rentPeriod = RENTPERIOD_NEVER;
 	}
 
-	g_game.map.houses.payHouses(rentPeriod);
+	// before the services start, so the server does not come online if a
+	// rent result could not be saved
+	if (!g_game.map.houses.payHouses(rentPeriod)) {
+		startupErrorMessage("Unable to save the house rents.");
+		return;
+	}
+
+	// Game client protocols
+	services->add<ProtocolGame>(g_config.getNumber(ConfigManager::GAME_PORT));
+	services->add<ProtocolLogin>(g_config.getNumber(ConfigManager::LOGIN_PORT));
+
+	// OT protocols
+	services->add<ProtocolStatus>(g_config.getNumber(ConfigManager::STATUS_PORT));
 
 	std::cout << ">> Loaded all modules, server starting up..." << std::endl;
 

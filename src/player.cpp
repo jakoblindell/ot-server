@@ -3392,8 +3392,9 @@ bool Player::canWear(uint32_t lookType, uint8_t addons) const
 void Player::onConnectionLost()
 {
 	// A replacement login (the same character logging in again) is not a lost
-	// connection
-	if (isRemoved() || hasDisconnectProtection() || isFakePlayer || isConnecting) {
+	// connection, and neither is a rejected login (the character was never
+	// placed, so it has no tile)
+	if (isRemoved() || !getTile() || hasDisconnectProtection() || isFakePlayer || isConnecting) {
 		return;
 	}
 
@@ -3634,7 +3635,7 @@ void Player::removeAttacked(const Player* attacked)
 		return;
 	}
 
-	auto it = attackedSet.find(attacked->guid);
+	auto it = attackedSet.find(attacked->id);
 	if (it != attackedSet.end()) {
 		attackedSet.erase(it);
 	}

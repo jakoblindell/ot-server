@@ -23,6 +23,8 @@
 #include "game.h"
 #include "bed.h"
 
+#include <unordered_set>
+
 extern Game g_game;
 
 void IOMapSerialize::loadHouseItems(Map* map)
@@ -84,6 +86,9 @@ bool IOMapSerialize::saveHouseItems()
 	DBInsert stmt("INSERT INTO `tile_store` (`house_id`, `data`) VALUES ");
 
 	PropWriteStream stream;
+	//blocking tiles next to houses (walls with hung items) are saved with the
+	//first house that touches them; tracked per save, the map is not changed
+	std::unordered_set<const Tile*> savedNeighbours;
 	for (const auto& it : g_game.map.houses.getHouses()) {
 		//save house items
 		House* house = it.second;
@@ -104,7 +109,7 @@ bool IOMapSerialize::saveHouseItems()
 			for (Direction direction : directions) {
 				Position position = getNextPosition(direction, tile->getPosition());
 				Tile* nextTile = g_game.map.getTile(position);
-				if (nextTile && nextTile->hasFlag(TILESTATE_BLOCKSOLID) && !nextTile->hasFlag(TILESTATE_PROTECTIONZONE)) {
+				if (nextTile && nextTile->hasFlag(TILESTATE_BLOCKSOLID) && !nextTile->hasFlag(TILESTATE_PROTECTIONZONE) && savedNeighbours.insert(nextTile).second) {
 					saveTile(stream, nextTile);
 
 					size_t attributesSize;
@@ -116,8 +121,6 @@ bool IOMapSerialize::saveHouseItems()
 						}
 						stream.clear();
 					}
-
-					nextTile->setFlag(TILESTATE_PROTECTIONZONE);
 				}
 			}
 		}
@@ -296,7 +299,7 @@ bool IOMapSerialize::loadHouseInfo()
 {
 	Database* db = Database::getInstance();
 
-	DBResult_ptr result = db->storeQuery("SELECT `id`, `owner`, `paid`, `warnings` FROM `houses`");
+	DBResult_ptr result = db->storeQuery("SELECT `id`, `owner`, `paid`, `warnings`, `last_warning` FROM `houses`");
 	if (!result) {
 		return false;
 	}
@@ -307,6 +310,7 @@ bool IOMapSerialize::loadHouseInfo()
 			house->setOwner(result->getNumber<uint32_t>("owner"), false);
 			house->setPaidUntil(result->getNumber<time_t>("paid"));
 			house->setPayRentWarnings(result->getNumber<uint32_t>("warnings"));
+			house->setLastRentWarning(result->getNumber<time_t>("last_warning"));
 		}
 	} while (result->next());
 
@@ -342,10 +346,10 @@ bool IOMapSerialize::saveHouseInfo()
 		DBResult_ptr result = db->storeQuery(query.str());
 		if (result) {
 			query.str(std::string());
-			query << "UPDATE `houses` SET `owner` = " << house->getOwner() << ", `paid` = " << house->getPaidUntil() << ", `warnings` = " << house->getPayRentWarnings() << ", `name` = " << db->escapeString(house->getName()) << ", `town_id` = " << house->getTownId() << ", `rent` = " << house->getRent() << ", `size` = " << house->getTiles().size() << ", `beds` = " << house->getBedCount() << " WHERE `id` = " << house->getId();
+			query << "UPDATE `houses` SET `owner` = " << house->getOwner() << ", `paid` = " << house->getPaidUntil() << ", `warnings` = " << house->getPayRentWarnings() << ", `last_warning` = " << house->getLastRentWarning() << ", `name` = " << db->escapeString(house->getName()) << ", `town_id` = " << house->getTownId() << ", `rent` = " << house->getRent() << ", `size` = " << house->getTiles().size() << ", `beds` = " << house->getBedCount() << " WHERE `id` = " << house->getId();
 		} else {
 			query.str(std::string());
-			query << "INSERT INTO `houses` (`id`, `owner`, `paid`, `warnings`, `name`, `town_id`, `rent`, `size`, `beds`) VALUES (" << house->getId() << ',' << house->getOwner() << ',' << house->getPaidUntil() << ',' << house->getPayRentWarnings() << ',' << db->escapeString(house->getName()) << ',' << house->getTownId() << ',' << house->getRent() << ',' << house->getTiles().size() << ',' << house->getBedCount() << ')';
+			query << "INSERT INTO `houses` (`id`, `owner`, `paid`, `warnings`, `last_warning`, `name`, `town_id`, `rent`, `size`, `beds`) VALUES (" << house->getId() << ',' << house->getOwner() << ',' << house->getPaidUntil() << ',' << house->getPayRentWarnings() << ',' << house->getLastRentWarning() << ',' << db->escapeString(house->getName()) << ',' << house->getTownId() << ',' << house->getRent() << ',' << house->getTiles().size() << ',' << house->getBedCount() << ')';
 		}
 
 		db->executeQuery(query.str());
@@ -393,4 +397,90 @@ bool IOMapSerialize::saveHouseInfo()
 	}
 
 	return transaction.commit();
+}
+
+bool IOMapSerialize::saveHouseRent(const House* house)
+{
+	Database* db = Database::getInstance();
+
+	std::ostringstream query;
+	query << "UPDATE `houses` SET `owner` = " << house->getOwner() << ", `paid` = " << house->getPaidUntil() << ", `warnings` = " << house->getPayRentWarnings() << ", `last_warning` = " << house->getLastRentWarning();
+	if (house->getOwner() == 0) {
+		//the owner was just removed: reset the auction as House::setOwner does
+		query << ", `bid` = 0, `bid_end` = 0, `last_bid` = 0, `highest_bidder` = 0";
+	}
+	query << " WHERE `id` = " << house->getId();
+	if (!db->executeQuery(query.str())) {
+		return false;
+	}
+
+	if (house->getOwner() == 0) {
+		//the access lists were cleared with the owner
+		query.str(std::string());
+		query << "DELETE FROM `house_lists` WHERE `house_id` = " << house->getId();
+		return db->executeQuery(query.str());
+	}
+	return true;
+}
+
+bool IOMapSerialize::saveHouseTileItems(const House* house)
+{
+	Database* db = Database::getInstance();
+
+	//keep the rows of the tiles next to the house that were saved with it
+	//(walls with hung items) as they are, replace the rows of its own tiles
+	std::ostringstream query;
+	query << "SELECT `data` FROM `tile_store` WHERE `house_id` = " << house->getId();
+
+	std::vector<std::string> keptRows;
+	if (DBResult_ptr result = db->storeQuery(query.str())) {
+		do {
+			unsigned long attrSize;
+			const char* attr = result->getStream("data", attrSize);
+
+			PropStream propStream;
+			propStream.init(attr, attrSize);
+
+			uint16_t x, y;
+			uint8_t z;
+			if (propStream.read<uint16_t>(x) && propStream.read<uint16_t>(y) && propStream.read<uint8_t>(z)) {
+				HouseTile* houseTile = dynamic_cast<HouseTile*>(g_game.map.getTile(x, y, z));
+				if (houseTile && houseTile->getHouse() == house) {
+					continue;
+				}
+			}
+			keptRows.emplace_back(attr, attrSize);
+		} while (result->next());
+	}
+
+	query.str(std::string());
+	query << "DELETE FROM `tile_store` WHERE `house_id` = " << house->getId();
+	if (!db->executeQuery(query.str())) {
+		return false;
+	}
+
+	DBInsert stmt("INSERT INTO `tile_store` (`house_id`, `data`) VALUES ");
+	query.str(std::string());
+	for (const std::string& row : keptRows) {
+		query << house->getId() << ',' << db->escapeBlob(row.data(), row.size());
+		if (!stmt.addRow(query)) {
+			return false;
+		}
+	}
+
+	PropWriteStream stream;
+	for (HouseTile* tile : house->getTiles()) {
+		saveTile(stream, tile);
+
+		size_t attributesSize;
+		const char* attributes = stream.getStream(attributesSize);
+		if (attributesSize > 0) {
+			query << house->getId() << ',' << db->escapeBlob(attributes, attributesSize);
+			if (!stmt.addRow(query)) {
+				return false;
+			}
+			stream.clear();
+		}
+	}
+	return stmt.execute();
 }

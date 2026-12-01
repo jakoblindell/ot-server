@@ -61,6 +61,7 @@ ChatCommands = {
 	{words = "/minimap", params = {"min x", "max x", "min y", "max y", "z"}, need = "god", text = "Scan an area so it shows on the minimap."},
 	{words = "/mccheck", params = {}, need = "god", text = "List players playing more than one character from one IP."},
 	{words = "/loottest", params = {}, need = "god", text = "Spawn 1000 cyclopes near Thais to test loot (heavy!)."},
+	{words = "!physicaldamage", params = {"monster name", "skill", "vocation", "weapon", "ammunition"}, need = "gamemaster", text = "Work out the damage a hit would do against a monster (shows its armor, defense and skill)."},
 	{words = "!online", params = {}, need = "god", text = "List who is online."},
 
 	-- Everyone
@@ -74,7 +75,6 @@ ChatCommands = {
 	{words = "!frags", params = {}, need = "player", text = "Show your unjustified kills."},
 	{words = "!share", params = {}, need = "player", text = "Turn shared experience on or off (party leader)."},
 	{words = "!vial", params = {}, need = "player", text = "Turn removing empty vials on or off."},
-	{words = "!physicaldamage", params = {"creature", "skill", "vocation", "weapon"}, need = "player", text = "Work out the damage a hit would do."},
 	{words = "!shop", params = {}, need = "player", text = "Collect items bought in the website shop."},
 	{words = "!leavehouse", params = {}, need = "player", text = "Give up the house you stand in."},
 	{words = "!sellhouse", params = {"player name"}, need = "player", text = "Sell your house to a player."},
