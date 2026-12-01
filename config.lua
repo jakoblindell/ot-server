@@ -5,7 +5,11 @@ paladinRangeAttackDamageIncreasePercent = 10
 -- Min/Max rate spawn is a multiplication of the map spawntime in spawns.xml Regular monster spawn time is 600. The formula would be randomValue = random(600*100, 600*200) which varies between 60s and 120s
 minRateSpawn = 100
 maxRateSpawn = 200
-corpseOwnerEnabled = false
+-- Corpse ownership: for the first seconds (the fresh corpse stage, 10 s for
+-- most monsters) only the player who did the most damage, or their party, may
+-- open a monster's corpse; others get "You are not the owner.". Off: monsters
+-- drop the next corpse stage and anyone may open it at once.
+corpseOwnerEnabled = true
 uhTrap = true
 ropeSpotBlock = false
 showMonsterLoot = true
