@@ -1015,6 +1015,8 @@ class Player final : public Creature, public Cylinder
 
 		void dropLoot(Container* corpse, Creature*) final;
 		void death(Creature* lastHitCreature) final;
+		// The Rookgaard reset on death: everything as for a new character
+		void resetToNewCharacter(Town* newbieTown);
 		bool dropCorpse(Creature* lastHitCreature, Creature* mostDamageCreature, bool lastHitUnjustified, bool mostDamageUnjustified) final;
 		Item* getCorpse(Creature* lastHitCreature, Creature* mostDamageCreature) final;
 
@@ -1063,6 +1065,11 @@ class Player final : public Creature, public Cylinder
 		std::forward_list<Condition*> storedConditionList; // TODO: This variable is only temporarily used when logging in, get rid of it somehow
 
 		std::list<time_t> murderTimeStamps;
+
+		// Set by resetToNewCharacter until a save has also cleared the rows
+		// kept outside the player's own tables (achievements, released houses)
+		std::vector<House*> newCharacterResetHouses;
+		bool newCharacterResetPending = false;
 
 		std::string name;
 		std::string guildNick;

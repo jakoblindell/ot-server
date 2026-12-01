@@ -1788,51 +1788,7 @@ void Player::death(Creature* lastHitCreature)
 			if (getVocationId() != VOCATION_NONE && level <= static_cast<uint32_t>(g_config.getNumber(ConfigManager::NEWBIE_LEVEL_THRESHOLD))) {
 				Town* newbieTown = g_game.map.towns.getTown(g_config.getNumber(ConfigManager::NEWBIE_TOWN));
 				if (newbieTown) {
-					// Restart stats
-					level = 1;
-					experience = 0;
-					levelPercent = 0;
-					capacity = 400 * 100;
-					health = 150;
-					healthMax = 150;
-					mana = 0;
-					manaMax = 0;
-					magLevel = 0;
-					magLevelPercent = 0;
-					manaSpent = 0;
-					staminaMinutes = 3360;
-					setVocation(0);
-
-					// Restart skills
-					for (uint8_t i = SKILL_FIRST; i <= SKILL_LAST; ++i) { //for each skill
-						skills[i].level = 10;
-						skills[i].tries = 0;
-						skills[i].percent = 0;
-					}
-
-					// Restart town
-					setTown(newbieTown);
-					loginPosition = getTemplePosition();
-
-					// Restart first items
-					lastLoginSaved = 0;
-					lastLogout = 0;
-
-					// Restart storages (quests, tasks and the rest), except
-					// achievements. The Journal has no storage of its own: it
-					// shows the quest storages.
-					storageMap.erase(storageMap.begin(), storageMap.lower_bound(PSTRG_ACHIEVEMENTS_RANGE_START));
-					storageMap.erase(storageMap.lower_bound(PSTRG_ACHIEVEMENTS_RANGE_START + PSTRG_ACHIEVEMENTS_RANGE_SIZE), storageMap.end());
-					outfits.clear();
-
-					// Restart items
-					for (int32_t slot = CONST_SLOT_FIRST; slot <= CONST_SLOT_LAST; slot++)
-					{
-						Item* item = inventory[slot];
-						if (item) {
-							g_game.internalRemoveItem(item, item->getItemCount());
-						}
-					}
+					resetToNewCharacter(newbieTown);
 				} else {
 					std::cout << "[Warning - Player:death] Newbie teletransportation is enabled, newbie town does not exist." << std::endl;
 				}
@@ -1863,6 +1819,103 @@ void Player::death(Creature* lastHitCreature)
 		onIdleStatus();
 		sendStats();
 	}
+}
+
+void Player::resetToNewCharacter(Town* newbieTown)
+{
+	// Stats, as a new character has them
+	level = 1;
+	experience = 0;
+	levelPercent = 0;
+	capacity = 400 * 100;
+	health = 150;
+	healthMax = 150;
+	mana = 0;
+	manaMax = 0;
+	magLevel = 0;
+	magLevelPercent = 0;
+	manaSpent = 0;
+	soul = 100;
+	staminaMinutes = 3360;
+	offlineTrainingTime = 12 * 3600 * 1000;
+	offlineTrainingSkill = -1;
+	blessings = 0;
+	setVocation(0);
+
+	for (uint8_t i = SKILL_FIRST; i <= SKILL_LAST; ++i) {
+		skills[i].level = 10;
+		skills[i].tries = 0;
+		skills[i].percent = 0;
+	}
+
+	// Skull and frags
+	setSkull(SKULL_NONE);
+	playerKillerEnd = 0;
+	murderTimeStamps.clear();
+
+	// Town, and the first items and outfit choice on the next login
+	// (creaturescripts firstitems.lua, login.lua)
+	setTown(newbieTown);
+	loginPosition = getTemplePosition();
+	lastLoginSaved = 0;
+	lastLogout = 0;
+
+	// Storage: quests, achievements, daily hunts, tasks and the rest
+	storageMap.clear();
+
+	// Outfits: only the ones every character has, the first login's look
+	outfits.clear();
+	defaultOutfit = Outfit_t();
+	defaultOutfit.lookType = sex == PLAYERSEX_FEMALE ? 136 : 128;
+	defaultOutfit.lookHead = 78;
+	defaultOutfit.lookBody = 106;
+	defaultOutfit.lookLegs = 58;
+	defaultOutfit.lookFeet = 95;
+
+	learnedInstantSpellList.clear();
+	bankBalance = 0;
+
+	// Houses: released as in an eviction (owner, rent, access lists, kicked
+	// guests). Their items go to this character's depot, emptied below, so
+	// they are deleted.
+	for (const auto& it : g_game.map.houses.getHouses()) {
+		House* house = it.second;
+		if (house->getOwner() == getGUID()) {
+			house->setOwner(0, false, this);
+			newCharacterResetHouses.push_back(house);
+		}
+	}
+
+	// Depots of every town: lockers and depot chests stay, empty
+	for (const auto& it : depotLockerMap) {
+		ItemList removeList;
+		for (Item* item : it.second->getItemList()) {
+			Container* depotChest = item->getID() == ITEM_DEPOT ? item->getContainer() : nullptr;
+			if (depotChest) {
+				for (Item* depotItem : depotChest->getItemList()) {
+					removeList.push_back(depotItem);
+				}
+			} else {
+				removeList.push_back(item);
+			}
+		}
+
+		for (Item* item : removeList) {
+			g_game.internalRemoveItem(item, item->getItemCount());
+		}
+	}
+
+	// Equipment
+	for (int32_t slot = CONST_SLOT_FIRST; slot <= CONST_SLOT_LAST; slot++) {
+		Item* item = inventory[slot];
+		if (item) {
+			g_game.internalRemoveItem(item, item->getItemCount());
+		}
+	}
+
+	// The next save also clears what is kept outside the character's own
+	// rows (IOLoginData::savePlayerInTransaction)
+	newCharacterResetPending = true;
 }
 
 bool Player::dropCorpse(Creature* lastHitCreature, Creature* mostDamageCreature, bool lastHitUnjustified, bool mostDamageUnjustified)
