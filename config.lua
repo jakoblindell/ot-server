@@ -1,5 +1,7 @@
 -- Custom
 clientVersion = 792
+-- Extra damage in percent: knights' melee attacks and paladins' ranged
+-- weapon attacks (not spells or runes). -1 or 0 turns it off.
 knightCloseAttackDamageIncreasePercent = 15
 paladinRangeAttackDamageIncreasePercent = 10
 -- Min/Max rate spawn is a multiplication of the map spawntime in spawns.xml Regular monster spawn time is 600. The formula would be randomValue = random(600*100, 600*200) which varies between 60s and 120s
