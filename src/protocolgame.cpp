@@ -2217,7 +2217,13 @@ void ProtocolGame::AddPlayerStats(NetworkMessage& msg)
 	msg.add<uint16_t>(std::min<int32_t>(player->getHealth(), std::numeric_limits<uint16_t>::max()));
 	msg.add<uint16_t>(std::min<int32_t>(player->getMaxHealth(), std::numeric_limits<uint16_t>::max()));
 	
-	msg.add<uint16_t>(player->getFreeCapacity());
+	// hundredths of an oz: 32 bits for a client that asked for them, else 16
+	// bits (at most 655.35 oz)
+	if (freeCapacity32) {
+		msg.add<uint32_t>(player->getFreeCapacity());
+	} else {
+		msg.add<uint16_t>(std::min<uint32_t>(player->getFreeCapacity(), std::numeric_limits<uint16_t>::max()));
+	}
 
 	msg.add<uint32_t>(std::min<uint32_t>(player->getExperience(), 0x7FFFFFFF));
 
@@ -2377,10 +2383,38 @@ void ProtocolGame::MoveDownCreature(NetworkMessage& msg, const Creature* creatur
 	GetMapDescription(oldPos.x - 8, oldPos.y + 7, newPos.z, 18, 1, msg);
 }
 
+// Our client asks for free capacity in 32 bits (ot-server#70): above
+// 655.35 oz the 7.92 stats packet's 16 bits wrap around. The answer is the
+// same opcode back; the client reads 32 bits from the next stats packet on.
+// Old clients never ask, so they keep 16 bits.
+static constexpr uint8_t EXTENDED_OPCODE_FREE_CAPACITY = 107;
+
+void ProtocolGame::enableFreeCapacity32()
+{
+	// asking again (the client's module reloaded) gets the same answer
+	if (!player || player->isRemoved() || player->client.get() != this) {
+		return;
+	}
+
+	NetworkMessage msg;
+	msg.addByte(0x32);
+	msg.addByte(EXTENDED_OPCODE_FREE_CAPACITY);
+	msg.addString("32");
+	writeToOutputBuffer(msg);
+
+	freeCapacity32 = true;
+	sendStats();
+}
+
 void ProtocolGame::parseExtendedOpcode(NetworkMessage& msg)
 {
 	uint8_t opcode = msg.getByte();
 	const std::string& buffer = msg.getString();
+
+	if (opcode == EXTENDED_OPCODE_FREE_CAPACITY) {
+		g_dispatcher.addTask(createTask(std::bind(&ProtocolGame::enableFreeCapacity32, getThis())));
+		return;
+	}
 
 	// process additional opcodes via lua script event
 	addGameTask(&Game::parsePlayerExtendedOpcode, player->getID(), opcode, buffer);

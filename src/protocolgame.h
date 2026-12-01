@@ -270,6 +270,7 @@ class ProtocolGame final : public Protocol
 
 		//otclient
 		void parseExtendedOpcode(NetworkMessage& msg);
+		void enableFreeCapacity32();
 
 		friend class Player;
 
@@ -295,6 +296,9 @@ class ProtocolGame final : public Protocol
 
 		bool debugAssertSent = false;
 		bool acceptPackets = false;
+		// free capacity goes as 32 bits in the stats packet (our client asked
+		// for it and was told; ProtocolGame::enableFreeCapacity32)
+		bool freeCapacity32 = false;
 };
 
 #endif
