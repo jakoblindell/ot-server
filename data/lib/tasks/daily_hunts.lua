@@ -413,7 +413,7 @@ function DailyHunts.openBox(player, item, tier)
 	player:addMoney(gold)
 	if #box.items > 0 and math.random(100) <= box.itemChance then
 		local entry = pickWeighted(box.items)
-		local reward = player:addItem(entry[1], entry[2])
+		local reward = player:addItemAmount(entry[1], entry[2])
 		if reward then
 			local itemType = ItemType(entry[1])
 			if entry[2] > 1 then
