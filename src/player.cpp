@@ -503,6 +503,19 @@ bool Player::canOpenCorpse(uint32_t ownerId) const
 	return getID() == ownerId || (party && party->canOpenCorpse(ownerId));
 }
 
+int64_t Player::getCorpseProtectionLeft(const Item* corpse) const
+{
+	if (!g_config.getBoolean(ConfigManager::CORPSE_OWNER_ENABLED)) {
+		return 0;
+	}
+
+	uint32_t corpseOwner = corpse->getCorpseOwner();
+	if (corpseOwner == 0 || canOpenCorpse(corpseOwner)) {
+		return 0;
+	}
+	return std::max<int64_t>(0, corpse->getCorpseProtectedUntil() - OTSYS_TIME());
+}
+
 uint16_t Player::getLookCorpse() const
 {
 	if (sex == PLAYERSEX_FEMALE) {

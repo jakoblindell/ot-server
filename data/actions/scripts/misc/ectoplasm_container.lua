@@ -4,6 +4,9 @@ function onUse(player, item, fromPosition, target, toPosition)
 	end
 	
 	if target:getId() == 4094 then 
+		if not player:mayUseCorpse(target, 'collect its ectoplasm') then
+			return true
+		end
 		item:transform(4853, 1)
 		item:decay()
 		target:getPosition():sendMagicEffect(12)
