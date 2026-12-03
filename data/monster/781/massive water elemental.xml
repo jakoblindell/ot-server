@@ -1,6 +1,6 @@
 <monster name="Massive Water Elemental" nameDescription="a massive water elemental" race="undead" experience="800" speed="140" manacost="0">
 	<health now="1250" max="1250" />
-	<look type="11" corpse="10499" />
+	<look type="11" corpse="2886" />
 	<targetchange interval="1000" chance="5" />
 	<targetstrategy nearest="70" weakest="15" mostdamage="15" random="0" />
 	<flags>
