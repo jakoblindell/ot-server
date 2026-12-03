@@ -885,6 +885,7 @@ class LuaScriptInterface
 
 		static int luaPlayerAddItem(lua_State* L);
 		static int luaPlayerAddItemEx(lua_State* L);
+		static int luaPlayerQueryAddItem(lua_State* L);
 		static int luaPlayerRemoveItem(lua_State* L);
 
 		static int luaPlayerGetMoney(lua_State* L);

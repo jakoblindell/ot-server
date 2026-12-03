@@ -2068,6 +2068,7 @@ void LuaScriptInterface::registerFunctions()
 
 	registerMethod("Player", "addItem", LuaScriptInterface::luaPlayerAddItem);
 	registerMethod("Player", "addItemEx", LuaScriptInterface::luaPlayerAddItemEx);
+	registerMethod("Player", "queryAddItem", LuaScriptInterface::luaPlayerQueryAddItem);
 	registerMethod("Player", "removeItem", LuaScriptInterface::luaPlayerRemoveItem);
 
 	registerMethod("Player", "getMoney", LuaScriptInterface::luaPlayerGetMoney);
@@ -8245,6 +8246,48 @@ int LuaScriptInterface::luaPlayerAddItemEx(lua_State* L)
 		ScriptEnvironment::removeTempItem(item);
 	}
 	lua_pushnumber(L, returnValue);
+	return 1;
+}
+
+int LuaScriptInterface::luaPlayerQueryAddItem(lua_State* L)
+{
+	// player:queryAddItem(itemId[, count = 1])
+	// Whether the player can carry the item now (capacity, and room in a hand
+	// or in the bags), without adding it; returns a RETURNVALUE_*
+	Player* player = getUserdata<Player>(L, 1);
+	if (!player) {
+		lua_pushnil(L);
+		return 1;
+	}
+
+	uint16_t itemId;
+	if (isNumber(L, 2)) {
+		itemId = getNumber<uint16_t>(L, 2);
+	} else {
+		itemId = Item::items.getItemIdByName(getString(L, 2));
+		if (itemId == 0) {
+			lua_pushnil(L);
+			return 1;
+		}
+	}
+
+	const ItemType& it = Item::items[itemId];
+	int32_t count = std::max<int32_t>(1, getNumber<int32_t>(L, 3, 1));
+	if (it.stackable) {
+		count = std::min<int32_t>(count, 100);
+	} else if (!it.hasSubType()) {
+		count = 1;
+	}
+
+	Item* item = Item::CreateItem(itemId, count);
+	if (!item) {
+		lua_pushnil(L);
+		return 1;
+	}
+
+	ReturnValue ret = g_game.internalAddItem(player, item, INDEX_WHEREEVER, 0, true);
+	delete item;
+	lua_pushnumber(L, ret);
 	return 1;
 }
 
