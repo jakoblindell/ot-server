@@ -533,6 +533,17 @@ class Item : virtual public Thing
 			}
 			return getIntAttr(ITEM_ATTRIBUTE_CORPSEOWNER);
 		}
+		// OTSYS_TIME() at which the corpse owner's protection ends; kept in
+		// memory only (serializeAttr does not write it)
+		void setCorpseProtectedUntil(int64_t time) {
+			getAttributes()->setIntAttr(ITEM_ATTRIBUTE_CORPSEPROTECTEDUNTIL, time);
+		}
+		int64_t getCorpseProtectedUntil() const {
+			if (!attributes) {
+				return 0;
+			}
+			return attributes->getIntAttr(ITEM_ATTRIBUTE_CORPSEPROTECTEDUNTIL);
+		}
 
 		void setDuration(int32_t time) {
 			setIntAttr(ITEM_ATTRIBUTE_DURATION, time);

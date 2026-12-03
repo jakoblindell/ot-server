@@ -294,6 +294,7 @@ export const CONFIG_FIELDS = [
 	{ key: 'maxPlayers', label: 'Max players online', kind: 'number', hint: '0: no limit' },
 	{ key: 'freePremium', label: 'Everyone is premium', kind: 'boolean' },
 	{ key: 'corpseOwnerEnabled', label: 'Corpse ownership', kind: 'boolean', hint: 'Only the killer (or their party) may open a fresh monster corpse for its first seconds' },
+	{ key: 'corpseOwnerTime', label: 'Corpse ownership time (seconds)', kind: 'number', hint: 'How long after the kill only the killer (or their party) may open the corpse' },
 	{ key: 'killsDayRedSkull', label: 'Kills a day for a red skull', kind: 'number' },
 	{ key: 'killsWeekRedSkull', label: 'Kills a week for a red skull', kind: 'number' },
 	{ key: 'killsMonthRedSkull', label: 'Kills a month for a red skull', kind: 'number' },

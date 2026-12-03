@@ -1991,6 +1991,12 @@ Item* Monster::getCorpse(Creature* lastHitCreature, Creature* mostDamageCreature
 				}
 			}
 		}
+
+		// the owner (and their party) alone may open it for corpseOwnerTime
+		// seconds, whichever corpse stage it decays to meanwhile
+		if (corpse->getCorpseOwner() != 0) {
+			corpse->setCorpseProtectedUntil(OTSYS_TIME() + static_cast<int64_t>(g_config.getNumber(ConfigManager::CORPSE_OWNER_TIME)) * 1000);
+		}
 	}
 	return corpse;
 }
