@@ -1914,7 +1914,7 @@ void Player::resetToNewCharacter(Town* newbieTown)
 	}
 
 	// The next save also clears what is kept outside the character's own
-	// rows (IOLoginData::savePlayerInTransaction)
+	// rows, the house auction bids among them (IOLoginData::savePlayerInTransaction)
 	newCharacterResetPending = true;
 }
 

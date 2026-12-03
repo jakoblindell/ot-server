@@ -864,9 +864,9 @@ bool IOLoginData::savePlayerInTransaction(Player* player)
 	if (player->newCharacterResetPending) {
 		// Rookgaard reset (Player::resetToNewCharacter): the online time (the
 		// reset's lastLoginSaved = 0 made the UPDATE above add the whole epoch),
-		// the achievements the website shows (data/lib/achievements), and the
-		// released houses with their emptied tiles, in the same transaction
-		// as the reset character
+		// the achievements the website shows (data/lib/achievements), the
+		// character's house auction bids, and the released houses with their
+		// emptied tiles, in the same transaction as the reset character
 		query.str(std::string());
 		query << "UPDATE `players` SET `onlinetime` = 0 WHERE `id` = " << player->getGUID();
 		if (!db->executeQuery(query.str())) {
@@ -875,6 +875,15 @@ bool IOLoginData::savePlayerInTransaction(Player* player)
 
 		query.str(std::string());
 		query << "DELETE FROM `player_achievements` WHERE `player_id` = " << player->getGUID();
+		if (!db->executeQuery(query.str())) {
+			return false;
+		}
+
+		// Each house keeps one bid (startup.lua ends the auction): where this
+		// character is the highest bidder, the auction goes back to no bid,
+		// as when an auction ends
+		query.str(std::string());
+		query << "UPDATE `houses` SET `bid` = 0, `bid_end` = 0, `last_bid` = 0, `highest_bidder` = 0 WHERE `highest_bidder` = " << player->getGUID();
 		if (!db->executeQuery(query.str())) {
 			return false;
 		}
