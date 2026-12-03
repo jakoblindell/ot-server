@@ -1067,7 +1067,8 @@ class Player final : public Creature, public Cylinder
 		std::list<time_t> murderTimeStamps;
 
 		// Set by resetToNewCharacter until a save has also cleared the rows
-		// kept outside the player's own tables (achievements, released houses)
+		// kept outside the player's own tables (achievements, house bids,
+		// released houses)
 		std::vector<House*> newCharacterResetHouses;
 		bool newCharacterResetPending = false;
 
