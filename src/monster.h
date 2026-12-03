@@ -263,8 +263,11 @@ class Monster final : public Creature
 		}
 		uint16_t getLookCorpse() const final {
 			if (!g_config.getBoolean(ConfigManager::CORPSE_OWNER_ENABLED)) {
+				// without ownership the fresh corpse stage is skipped, unless
+				// it is a container and the next stage is not: the loot is
+				// put into the corpse dropped here
 				const ItemType& itemtype = Item::items[mType->info.lookcorpse];
-				if (itemtype.decayTo != 0) {
+				if (itemtype.decayTo != 0 && !(itemtype.isContainer() && !Item::items[itemtype.decayTo].isContainer())) {
 					return itemtype.decayTo;
 				}
 			}
