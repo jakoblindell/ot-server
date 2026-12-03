@@ -458,6 +458,12 @@ class Game
 		void addMonsterSayText(const Position& pos, const std::string& text);
 
 		void startDecay(Item* item);
+
+		// Sends a corpse mark (see ProtocolGame::sendCorpseMark) to everyone
+		// who may open the corpse while it is protected: its owner and the
+		// owner's party (Player::canOpenCorpse). An "opened" mark also goes
+		// to the player who opened it.
+		void sendCorpseMarks(const Item* corpse, bool opened, const Player* opener = nullptr);
 		int32_t getLightHour() const {
 			return lightHour;
 		}

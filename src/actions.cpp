@@ -289,10 +289,11 @@ ReturnValue Actions::internalUseItem(Player* player, const Position& pos, uint8_
 			} else {
 				player->addContainer(index, openContainer);
 				player->onSendContainer(openContainer);
-				// a corpse on the map stops being marked once opened (the
-				// client ignores places it has not marked)
+				// a corpse on the map stops being marked once opened, for
+				// its owner and their party too (the client ignores places
+				// it has not marked)
 				if (openContainer->getParent() && openContainer->getParent()->getTile() == openContainer->getParent()) {
-					player->sendCorpseMark(openContainer, true);
+					g_game.sendCorpseMarks(openContainer, true, player);
 				}
 			}
 

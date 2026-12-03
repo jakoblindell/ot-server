@@ -3865,6 +3865,37 @@ void Game::startDecay(Item* item)
 	}
 }
 
+void Game::sendCorpseMarks(const Item* corpse, bool opened, const Player* opener/* = nullptr*/)
+{
+	Player* owner = corpse->getCorpseOwner() != 0 ? getPlayerByID(corpse->getCorpseOwner()) : nullptr;
+	// someone outside the owner's party opening it (after the protection)
+	// does not clear the owners' marks
+	if (opened && owner && opener && !opener->canOpenCorpse(owner->getID())) {
+		owner = nullptr;
+	}
+
+	std::vector<const Player*> sentTo;
+	auto send = [&](const Player* player) {
+		if (std::find(sentTo.begin(), sentTo.end(), player) == sentTo.end()) {
+			sentTo.push_back(player);
+			player->sendCorpseMark(corpse, opened);
+		}
+	};
+
+	if (owner) {
+		send(owner);
+		if (Party* party = owner->getParty()) {
+			send(party->getLeader());
+			for (const Player* member : party->getMembers()) {
+				send(member);
+			}
+		}
+	}
+	if (opened && opener) {
+		send(opener);
+	}
+}
+
 void Game::internalDecayItem(Item* item)
 {
 	const ItemType& it = Item::items[item->getID()];

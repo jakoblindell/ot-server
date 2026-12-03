@@ -734,11 +734,10 @@ bool Creature::dropCorpse(Creature* lastHitCreature, Creature* mostDamageCreatur
 	if (corpse) {
 		dropLoot(corpse->getContainer(), lastHitCreature);
 
-		// The owner's client marks the corpse until they open it
+		// The owner's (and their party's) clients mark the corpse until one
+		// of them opens it
 		if (corpse->getContainer() && corpse->getParent() && corpse->getCorpseOwner() != 0) {
-			if (Player* owner = g_game.getPlayerByID(corpse->getCorpseOwner())) {
-				owner->sendCorpseMark(corpse, false);
-			}
+			g_game.sendCorpseMarks(corpse, false);
 		}
 	}
 
