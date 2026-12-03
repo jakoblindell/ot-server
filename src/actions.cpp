@@ -279,7 +279,7 @@ ReturnValue Actions::internalUseItem(Player* player, const Position& pos, uint8_
 
 			if (g_config.getBoolean(ConfigManager::CORPSE_OWNER_ENABLED)) {
 				uint32_t corpseOwner = container->getCorpseOwner();
-				if (corpseOwner != 0 && !player->canOpenCorpse(corpseOwner)) {
+				if (corpseOwner != 0 && container->getCorpseProtectedUntil() > OTSYS_TIME() && !player->canOpenCorpse(corpseOwner)) {
 					return RETURNVALUE_YOUARENOTTHEOWNER;
 				}
 			}
@@ -342,6 +342,16 @@ bool Actions::useItem(Player* player, const Position& pos, uint8_t index, Item* 
 	}
 
 	ReturnValue ret = internalUseItem(player, pos, index, item, isHotkey);
+	if (ret == RETURNVALUE_YOUARENOTTHEOWNER) {
+		// a protected corpse: say when anyone may open it
+		int64_t secondsLeft = (item->getCorpseProtectedUntil() - OTSYS_TIME() + 999) / 1000;
+		if (secondsLeft > 0) {
+			std::ostringstream ss;
+			ss << getReturnMessage(ret) << " You may open it in " << secondsLeft << (secondsLeft == 1 ? " second." : " seconds.");
+			player->sendCancelMessage(ss.str());
+			return false;
+		}
+	}
 	if (ret != RETURNVALUE_NOERROR) {
 		player->sendCancelMessage(ret);
 		return false;

@@ -81,11 +81,13 @@ maxMessageBuffer = 4
 showMonsterLoot = false
 blockHeight = false
 dropItems = false
--- Corpse ownership: for the first seconds (the fresh corpse stage, 10 s for
--- most monsters) only the player who did the most damage, or their party, may
--- open a monster's corpse; others get "You are not the owner.". Off: monsters
--- drop the next corpse stage and anyone may open it at once.
+-- Corpse ownership: for corpseOwnerTime seconds after the kill only the player
+-- who did the most damage, or their party, may open a monster's corpse; others
+-- get "You are not the owner.". After that anyone may open it, whatever stage
+-- the corpse is in. Off: monsters drop the next corpse stage and anyone may
+-- open it at once.
 corpseOwnerEnabled = true
+corpseOwnerTime = 10
 -- Logging in as "King Tibianus" makes characters with players.fake_player = 1 log in over the next hour.
 fakePlayersEnabled = false
 -- Browser clients connect over WebSocket on the same ports. Behind a reverse
