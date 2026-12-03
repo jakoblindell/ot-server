@@ -797,9 +797,9 @@ class Player final : public Creature, public Cylinder
 				client->sendExtendedOpcode(opcode, buffer);
 			}
 		}
-		void sendCorpseMark(const Position& pos, uint16_t clientId, bool opened) const {
+		void sendCorpseMark(const Item* corpse, bool opened) const {
 			if (client) {
-				client->sendCorpseMark(pos, clientId, opened);
+				client->sendCorpseMark(corpse, opened);
 			}
 		}
 		void sendCancelTarget() const {
