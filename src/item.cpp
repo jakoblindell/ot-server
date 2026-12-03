@@ -549,6 +549,16 @@ Attr_ReadValue Item::readAttr(AttrTypes_t attr, PropStream& propStream)
 		break;
 	}
 
+	case ATTR_CONTAINER_ID: {
+		uint32_t containerId;
+		if (!propStream.read<uint32_t>(containerId)) {
+			return ATTR_READ_ERROR;
+		}
+
+		setContainerId(containerId);
+		break;
+	}
+
 	case ATTR_KEYNUMBER: {
 		uint16_t keyNumber;
 		if (!propStream.read<uint16_t>(keyNumber)) {
@@ -784,6 +794,11 @@ void Item::serializeAttr(PropWriteStream& propWriteStream) const
 	if (hasAttribute(ITEM_ATTRIBUTE_SHOOTRANGE)) {
 		propWriteStream.write<uint8_t>(ATTR_SHOOTRANGE);
 		propWriteStream.write<uint8_t>(getIntAttr(ITEM_ATTRIBUTE_SHOOTRANGE));
+	}
+
+	if (hasAttribute(ITEM_ATTRIBUTE_CONTAINERID)) {
+		propWriteStream.write<uint8_t>(ATTR_CONTAINER_ID);
+		propWriteStream.write<uint32_t>(getContainerId());
 	}
 
 	if (hasAttribute(ITEM_ATTRIBUTE_KEYNUMBER)) {
