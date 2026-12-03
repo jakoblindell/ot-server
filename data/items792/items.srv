@@ -19151,8 +19151,8 @@ Attributes  = {Capacity=7,ExpireTarget=4213,TotalExpireTime=1800}
 
 TypeID      = 4213
 Name        = "a slain bonebeast"
-Flags       = {Corpse,Expire}
-Attributes  = {ExpireTarget=4214,TotalExpireTime=1800}
+Flags       = {Container,Corpse,Expire}
+Attributes  = {Capacity=7,ExpireTarget=4214,TotalExpireTime=1800}
 
 TypeID      = 4214
 Name        = "a slain bonebeast"
@@ -28636,8 +28636,8 @@ Attributes  = {Capacity=10,FluidSource=BLOOD,ExpireTarget=6317,TotalExpireTime=9
 
 TypeID      = 6317
 Name        = "a slain betrayed wraith"
-Flags       = {Corpse,Expire}
-Attributes  = {FluidSource=BLOOD,ExpireTarget=0,TotalExpireTime=600}
+Flags       = {Container,Corpse,Expire}
+Attributes  = {Capacity=10,FluidSource=BLOOD,ExpireTarget=0,TotalExpireTime=600}
 
 TypeID      = 6318
 Name        = "a slain skeleton"
@@ -28819,8 +28819,8 @@ Attributes  = {Capacity=15,ExpireTarget=6354,TotalExpireTime=10}
 
 TypeID      = 6354
 Name        = "a slain blightwalker"
-Flags       = {Take,Corpse,Expire}
-Attributes  = {Weight=10000,ExpireTarget=0,TotalExpireTime=600}
+Flags       = {Container,Take,Corpse,Expire}
+Attributes  = {Capacity=15,Weight=10000,ExpireTarget=0,TotalExpireTime=600}
 
 TypeID      = 6355
 Name        = "an oven"
@@ -29743,8 +29743,8 @@ Attributes  = {Weight=100}
 
 TypeID      = 6552
 Name        = "a dead defiler"
-Flags       = {Corpse,Expire}
-Attributes  = {FluidSource=SLIME,ExpireTarget=0,TotalExpireTime=360}
+Flags       = {Container,Corpse,Expire}
+Attributes  = {Capacity=10,FluidSource=SLIME,ExpireTarget=0,TotalExpireTime=360}
 
 TypeID      = 6553
 Name        = "a ruthless axe"
