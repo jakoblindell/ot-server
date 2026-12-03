@@ -407,7 +407,7 @@ void ProtocolGame::sendVocation()
 
 static constexpr uint8_t EXTENDED_OPCODE_CORPSE = 101;
 
-void ProtocolGame::sendCorpseMark(const Position& pos, uint16_t clientId, bool opened)
+void ProtocolGame::sendCorpseMark(const Item* corpse, bool opened)
 {
 	const auto connection = getConnection();
 	if (!player || !connection) {
@@ -418,11 +418,23 @@ void ProtocolGame::sendCorpseMark(const Position& pos, uint16_t clientId, bool o
 		return;
 	}
 
-	// "new x y z clientId" or "opened x y z"
+	const Tile* tile = corpse->getTile();
+	if (!tile) {
+		return;
+	}
+
+	// "new x y z clientId stackpos" or "opened x y z clientId stackpos": the
+	// stack position tells the client which item on the tile is meant
+	// (several corpses can lie on one tile). It is left out when the item is
+	// not among the things the client sees on the tile.
+	const Position& pos = tile->getPosition();
+	const ItemType& it = Item::items[corpse->getID()];
 	std::ostringstream text;
 	text << (opened ? "opened " : "new ") << pos.x << ' ' << pos.y << ' ' << static_cast<int>(pos.z);
-	if (!opened) {
-		text << ' ' << clientId;
+	text << ' ' << (it.disguise ? it.disguiseId : it.id);
+	int32_t stackpos = tile->getStackposOfItem(player, corpse);
+	if (stackpos >= 0) {
+		text << ' ' << stackpos;
 	}
 
 	NetworkMessage msg;

@@ -72,7 +72,7 @@ class ProtocolGame final : public Protocol
 		// Tells our client (browser or OTClient) that a corpse on the map is
 		// the player's and not opened yet, or that the player opened the
 		// container there; the client marks unopened corpses
-		void sendCorpseMark(const Position& pos, uint16_t clientId, bool opened);
+		void sendCorpseMark(const Item* corpse, bool opened);
 		// Tells our client each monster's maximum health (by name), for the
 		// health numbers in its battle list; 7.92 only sends percentages
 		void sendMonsterHealth();
