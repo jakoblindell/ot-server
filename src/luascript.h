@@ -903,6 +903,7 @@ class LuaScriptInterface
 		static int luaPlayerGetSlotItem(lua_State* L);
 
 		static int luaPlayerGetParty(lua_State* L);
+		static int luaPlayerGetCorpseProtection(lua_State* L);
 
 		static int luaPlayerAddOutfit(lua_State* L);
 		static int luaPlayerAddOutfitAddon(lua_State* L);

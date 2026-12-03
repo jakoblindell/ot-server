@@ -38,6 +38,10 @@ function onUse(player, item, fromPosition, target, toPosition, isHotkey)
 		return false
 	end
 
+	if not player:mayUseCorpse(target, item.itemid == 5942 and 'stake it' or 'skin it') then
+		return true
+	end
+
 	local random, effect, transform = math.random(1, 100000), CONST_ME_MAGIC_GREEN, true
 	if type(skin[1]) == 'table' then
 		local _skin

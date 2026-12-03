@@ -100,3 +100,15 @@ function Player.addManaSpent(...)
 	APPLY_SKILL_MULTIPLIER = true
 	return ret
 end
+
+-- Corpse ownership: whether the player may use this corpse now (it is not
+-- protected, or it is theirs or their party's). If not, says so the way
+-- opening it does: "You are not the owner. You may <action> in N seconds."
+function Player.mayUseCorpse(self, corpse, action)
+	local left = self:getCorpseProtection(corpse)
+	if left and left > 0 then
+		self:sendCancelMessage(string.format("You are not the owner. You may %s in %d %s.", action, left, left == 1 and "second" or "seconds"))
+		return false
+	end
+	return true
+end

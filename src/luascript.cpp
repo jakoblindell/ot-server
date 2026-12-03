@@ -2085,6 +2085,7 @@ void LuaScriptInterface::registerFunctions()
 	registerMethod("Player", "getSlotItem", LuaScriptInterface::luaPlayerGetSlotItem);
 
 	registerMethod("Player", "getParty", LuaScriptInterface::luaPlayerGetParty);
+	registerMethod("Player", "getCorpseProtection", LuaScriptInterface::luaPlayerGetCorpseProtection);
 
 	registerMethod("Player", "addOutfit", LuaScriptInterface::luaPlayerAddOutfit);
 	registerMethod("Player", "addOutfitAddon", LuaScriptInterface::luaPlayerAddOutfitAddon);
@@ -8467,6 +8468,21 @@ int LuaScriptInterface::luaPlayerGetSlotItem(lua_State* L)
 	} else {
 		lua_pushnil(L);
 	}
+	return 1;
+}
+
+int LuaScriptInterface::luaPlayerGetCorpseProtection(lua_State* L)
+{
+	// player:getCorpseProtection(item)
+	// seconds until the player may open or use the corpse, 0 if they may now
+	const Player* player = getUserdata<const Player>(L, 1);
+	Item* item = getUserdata<Item>(L, 2);
+	if (!player || !item) {
+		lua_pushnil(L);
+		return 1;
+	}
+
+	lua_pushnumber(L, static_cast<lua_Number>((player->getCorpseProtectionLeft(item) + 999) / 1000));
 	return 1;
 }
 

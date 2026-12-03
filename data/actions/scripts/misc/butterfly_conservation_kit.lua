@@ -2,6 +2,10 @@ function onUse(player, item, fromPosition, target, toPosition)
 	if not target:isItem() then
 		return false
 	end
+
+	if isInArray({4991, 4992, 4993, 5013}, target:getId()) and not player:mayUseCorpse(target, 'catch it') then
+		return true
+	end
 	
 	if target:getId() == 4992 and player:getStorageValue(304) == 1 then 
 		target:getPosition():sendMagicEffect(17)
