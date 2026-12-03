@@ -1500,6 +1500,63 @@ void ProtocolGame::sendContainer(uint8_t cid, const Container* container, bool h
 		msg.addByte(0x00);
 	}
 	writeToOutputBuffer(msg);
+	sendContainerIds(cid);
+}
+
+// Our client keys the names players give their bags by the container's own
+// id (a bag's slot changes whenever an item is added in front of it): after
+// a container is shown, and after each change in it, it gets
+// "cid ownId slot:id slot:id ..." for the container and the containers in
+// it (0: none). A container the player carries gets an id the first time it
+// is shown; the id is saved with the item (ATTR_CONTAINER_ID) and goes
+// wherever the item goes.
+static constexpr uint8_t EXTENDED_OPCODE_CONTAINER_IDS = 108;
+
+static uint32_t containerIdFor(Item* item, const Player* player)
+{
+	if (!item || !item->getContainer()) {
+		return 0;
+	}
+	uint32_t id = item->getContainerId();
+	if (id == 0 && item->getHoldingPlayer() == player) {
+		id = static_cast<uint32_t>(uniform_random(1, std::numeric_limits<int32_t>::max()));
+		item->setContainerId(id);
+	}
+	return id;
+}
+
+void ProtocolGame::sendContainerIds(uint8_t cid)
+{
+	const auto connection = getConnection();
+	if (!player || !connection) {
+		return;
+	}
+	// classic 7.92 clients do not know the extended opcode message
+	if (!connection->isWebSocketConnection() && player->getOperatingSystem() < CLIENTOS_OTCLIENT_LINUX) {
+		return;
+	}
+
+	Container* container = player->getContainerByID(cid);
+	if (!container) {
+		return;
+	}
+
+	std::ostringstream text;
+	text << static_cast<int>(cid) << ' ' << containerIdFor(container, player);
+	uint16_t slot = 0;
+	for (Item* item : container->getItemList()) {
+		uint32_t id = containerIdFor(item, player);
+		if (id != 0) {
+			text << ' ' << slot << ':' << id;
+		}
+		++slot;
+	}
+
+	NetworkMessage msg;
+	msg.addByte(0x32);
+	msg.addByte(EXTENDED_OPCODE_CONTAINER_IDS);
+	msg.addString(text.str());
+	writeToOutputBuffer(msg);
 }
 
 void ProtocolGame::sendQuestLog()
@@ -2025,6 +2082,7 @@ void ProtocolGame::sendAddContainerItem(uint8_t cid, const Item* item)
 	msg.addByte(cid);
 	msg.addItem(item);
 	writeToOutputBuffer(msg);
+	sendContainerIds(cid);
 }
 
 void ProtocolGame::sendUpdateContainerItem(uint8_t cid, uint16_t slot, const Item* item)
@@ -2035,6 +2093,7 @@ void ProtocolGame::sendUpdateContainerItem(uint8_t cid, uint16_t slot, const Ite
 	msg.addByte(static_cast<uint8_t>(slot));
 	msg.addItem(item);
 	writeToOutputBuffer(msg);
+	sendContainerIds(cid);
 }
 
 void ProtocolGame::sendRemoveContainerItem(uint8_t cid, uint16_t slot)
@@ -2044,6 +2103,7 @@ void ProtocolGame::sendRemoveContainerItem(uint8_t cid, uint16_t slot)
 	msg.addByte(cid);
 	msg.addByte(static_cast<uint8_t>(slot));
 	writeToOutputBuffer(msg);
+	sendContainerIds(cid);
 }
 
 void ProtocolGame::sendTextWindow(uint32_t windowTextId, Item* item, uint16_t maxlen, bool canWrite)

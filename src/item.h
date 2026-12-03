@@ -103,6 +103,7 @@ enum AttrTypes_t {
 	ATTR_DEFENSE = 35,
 	ATTR_ARMOR = 36,
 	ATTR_SHOOTRANGE = 37,
+	ATTR_CONTAINER_ID = 38,
 };
 
 enum Attr_ReadValue {
@@ -325,7 +326,7 @@ class ItemAttributes
 
 	public:
 		inline static bool isIntAttrType(itemAttrTypes type) {
-			return (type & 0xFFFFE13) != 0;
+			return (type & 0x1FFFFE13) != 0;
 		}
 		inline static bool isStrAttrType(itemAttrTypes type) {
 			return (type & 0x1EC) != 0;
@@ -533,6 +534,16 @@ class Item : virtual public Thing
 			}
 			return getIntAttr(ITEM_ATTRIBUTE_CORPSEOWNER);
 		}
+		// A container's own id, kept with the item (0: none yet): our client
+		// keys the names players give their bags by it
+		// (ProtocolGame::sendContainerIds)
+		uint32_t getContainerId() const {
+			return static_cast<uint32_t>(getIntAttr(ITEM_ATTRIBUTE_CONTAINERID));
+		}
+		void setContainerId(uint32_t containerId) {
+			setIntAttr(ITEM_ATTRIBUTE_CONTAINERID, static_cast<int32_t>(containerId));
+		}
+
 		// OTSYS_TIME() at which the corpse owner's protection ends; kept in
 		// memory only (serializeAttr does not write it)
 		void setCorpseProtectedUntil(int64_t time) {
