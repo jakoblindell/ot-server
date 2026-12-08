@@ -63,6 +63,8 @@ class ProtocolGame final : public Protocol
 		// After the password check: checks the character and logs it in
 		void enterGame(uint32_t accountId, std::string characterName, OperatingSystem_t operatingSystem);
 		void logout(bool displayEffect, bool forced);
+		// Prints the real address of a client kept under an IPv6 key
+		void logIPv6Address() const;
 		// Tells the client why it is being disconnected (shown like a login
 		// error); a client that gets this does not reconnect on its own
 		void sendSessionEnd(const std::string& message);

@@ -82,6 +82,53 @@ std::string trim(const std::string& str)
 
 }
 
+uint32_t Connection::addressKey(const std::string& text)
+{
+	// The 32-bit number (network byte order) under which a client address is
+	// kept by everything that handles addresses: IP bans, lastip, the
+	// connection limits, the status protocol, /info and /mccheck.
+	//
+	// - IPv4, and IPv6 that carries an IPv4 address (::ffff:a.b.c.d): that
+	//   IPv4 address.
+	// - Other IPv6: a key in 240.0.0.0/4, a reserved range no IPv4 client
+	//   connects from, so a key is never taken for a real address, a proxy
+	//   or localhost. The key depends only on the address's /64 network (the
+	//   first 64 bits, what one home or device is normally given): all
+	//   addresses of one /64 share a key, and it is the same after a restart.
+	//   The low 28 bits are a hash of those 64 bits; two networks share a key
+	//   with a chance of about 1 in 268 million.
+	// - Anything that is not an address: 0 (no address).
+	boost::system::error_code error;
+	const auto address = boost::asio::ip::make_address(text, error);
+	if (error) {
+		return 0;
+	}
+
+	if (address.is_v4()) {
+		return htonl(address.to_v4().to_ulong());
+	}
+
+	const auto v6 = address.to_v6();
+	if (v6.is_v4_mapped()) {
+		return htonl(boost::asio::ip::make_address_v4(boost::asio::ip::v4_mapped, v6).to_ulong());
+	}
+
+	const auto bytes = v6.to_bytes();
+	uint64_t hash = 0xcbf29ce484222325ULL;
+	for (size_t i = 0; i < 8; ++i) {
+		hash = (hash ^ bytes[i]) * 0x100000001b3ULL;
+	}
+	// fold to 32 bits and mix (MurmurHash3's finalizer), so that neighbouring
+	// networks get unrelated keys
+	uint32_t mixed = static_cast<uint32_t>(hash ^ (hash >> 32));
+	mixed ^= mixed >> 16;
+	mixed *= 0x85ebca6bU;
+	mixed ^= mixed >> 13;
+	mixed *= 0xc2b2ae35U;
+	mixed ^= mixed >> 16;
+	return htonl(0xF0000000U | (mixed & 0x0FFFFFFFU));
+}
+
 bool Connection::isTrustedProxy(uint32_t ip)
 {
 	if (!g_config.getBoolean(ConfigManager::TRUST_FORWARDED_FOR)) {
@@ -370,7 +417,7 @@ uint32_t Connection::getIP()
 {
 	std::lock_guard<std::recursive_mutex> lockClass(connectionLock);
 
-	if (forwardedIP != 0) {
+	if (hasForwardedIP) {
 		return forwardedIP;
 	}
 
@@ -607,15 +654,21 @@ void Connection::parseWebSocketHandshake(const boost::system::error_code& error)
 		// proxy added. Earlier entries were already in the request the proxy
 		// received, and other address headers are not used.
 		const size_t lastComma = forwardedFor.rfind(',');
-		const std::string forwarded = lastComma == std::string::npos ? forwardedFor : forwardedFor.substr(lastComma + 1);
-		const auto address = boost::asio::ip::make_address_v4(trim(forwarded), parseError);
-		if (!parseError) {
-			forwardedIP = htonl(address.to_ulong());
+		const std::string forwarded = trim(lastComma == std::string::npos ? forwardedFor : forwardedFor.substr(lastComma + 1));
+		hasForwardedIP = true;
+		forwardedIP = addressKey(forwarded);
+		if (forwardedIP != 0) {
+			const auto address = boost::asio::ip::make_address(forwarded, parseError);
+			if (!parseError && address.is_v6() && !address.to_v6().is_v4_mapped()) {
+				forwardedIPv6 = address.to_string();
+			}
 			if (!g_bans.acceptConnection(forwardedIP)) {
 				close(FORCE_CLOSE);
 				return;
 			}
 		}
+		// An unusable value leaves the connection without an address (0), not
+		// with the proxy's own
 	}
 
 	wsResponse = "HTTP/1.1 101 Switching Protocols\r\n"
