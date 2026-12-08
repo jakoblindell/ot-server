@@ -63,6 +63,11 @@ Player::~Player()
 		it.second->decrementReferenceCounter();
 	}
 
+	// conditions loaded for a player who never entered the world
+	for (Condition* condition : storedConditionList) {
+		delete condition;
+	}
+
 	setWriteItem(nullptr);
 	setEditHouse(nullptr);
 }

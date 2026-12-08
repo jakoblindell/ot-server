@@ -663,9 +663,17 @@ bool IOLoginData::savePlayerInTransaction(Player* player)
 		return db->executeQuery(query.str());
 	}
 
-	//serialize conditions
+	//serialize conditions: those of a player in the world, and those loaded
+	//for a player who has not entered the world (an offline player loaded to
+	//be changed and saved)
 	PropWriteStream propWriteStream;
 	for (Condition* condition : player->conditions) {
+		if (condition->isPersistent()) {
+			condition->serialize(propWriteStream);
+			propWriteStream.write<uint8_t>(CONDITIONATTR_END);
+		}
+	}
+	for (Condition* condition : player->storedConditionList) {
 		if (condition->isPersistent()) {
 			condition->serialize(propWriteStream);
 			propWriteStream.write<uint8_t>(CONDITIONATTR_END);
