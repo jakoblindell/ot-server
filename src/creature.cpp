@@ -763,6 +763,11 @@ void Creature::changeHealth(int32_t healthChange, bool sendHealthChange/* = true
 	int32_t oldHealth = health;
 
 	if (healthChange > 0) {
+		// A creature at 0 hitpoints dies in the next creature check; until
+		// then it gains no health
+		if (health <= 0) {
+			return;
+		}
 		health += std::min<int32_t>(healthChange, getMaxHealth() - health);
 	} else {
 		health = std::max<int32_t>(0, health + healthChange);

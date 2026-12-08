@@ -1402,7 +1402,10 @@ void Player::addExperience(Creature* source, uint64_t exp, bool sendText/* = fal
 	while (experience >= nextLevelExp) {
 		++level;
 		healthMax += vocation->getHPGain();
-		health += vocation->getHPGain();
+		if (health > 0) {
+			// (at 0 hitpoints the player dies in the next creature check)
+			health += vocation->getHPGain();
+		}
 		manaMax += vocation->getManaGain();
 		mana += vocation->getManaGain();
 		capacity += vocation->getCapGain();
@@ -1461,7 +1464,9 @@ void Player::removeExperience(uint64_t exp)
 	}
 
 	if (oldLevel != level) {
-		health = healthMax;
+		if (health > 0) {
+			health = healthMax;
+		}
 		mana = manaMax;
 
 		updateBaseSpeed();
