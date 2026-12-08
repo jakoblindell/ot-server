@@ -45,7 +45,10 @@ void House::setOwner(uint32_t guid, bool updateDatabase/* = true*/, Player* play
 		Database* db = Database::getInstance();
 
 		std::ostringstream query;
-		query << "UPDATE `houses` SET `owner` = " << guid << ", `bid` = 0, `bid_end` = 0, `last_bid` = 0, `highest_bidder` = 0  WHERE `id` = " << id;
+		// a new owner starts without a due date (Houses::payHouses charges the
+		// first rent), as in memory below; the old owner's due date must
+		// not stay in the database if the server stops before the next save
+		query << "UPDATE `houses` SET `owner` = " << guid << ", `paid` = 0, `warnings` = 0, `last_warning` = 0, `bid` = 0, `bid_end` = 0, `last_bid` = 0, `highest_bidder` = 0  WHERE `id` = " << id;
 		db->executeQuery(query.str());
 	}
 
@@ -86,12 +89,13 @@ void House::setOwner(uint32_t guid, bool updateDatabase/* = true*/, Player* play
 		for (Door* door : doorSet) {
 			door->setAccessList("");
 		}
-
-		//reset paid date
-		paidUntil = 0;
-		rentWarnings = 0;
-		lastRentWarning = 0;
 	}
+
+	//reset paid date: also when an ownerless house gets an owner, so a stale
+	//due date is never taken over by the new owner
+	paidUntil = 0;
+	rentWarnings = 0;
+	lastRentWarning = 0;
 
 	if (guid != 0) {
 		std::string name = IOLoginData::getNameByGuid(guid);
@@ -639,6 +643,24 @@ bool Houses::payHouses(RentPeriod_t rentPeriod) const
 		return true;
 	}
 
+	time_t rentPeriodSeconds;
+	switch (rentPeriod) {
+		case RENTPERIOD_DAILY:
+			rentPeriodSeconds = 24 * 60 * 60;
+			break;
+		case RENTPERIOD_WEEKLY:
+			rentPeriodSeconds = 24 * 60 * 60 * 7;
+			break;
+		case RENTPERIOD_MONTHLY:
+			rentPeriodSeconds = 24 * 60 * 60 * 30;
+			break;
+		case RENTPERIOD_YEARLY:
+			rentPeriodSeconds = 24 * 60 * 60 * 365;
+			break;
+		default:
+			return true;
+	}
+
 	time_t currentTime = time(nullptr);
 	for (const auto& it : houseMap) {
 		House* house = it.second;
@@ -672,22 +694,17 @@ bool Houses::payHouses(RentPeriod_t rentPeriod) const
 		if (player.getBankBalance() >= rent) {
 			player.setBankBalance(player.getBankBalance() - rent);
 
-			time_t paidUntil = currentTime;
-			switch (rentPeriod) {
-				case RENTPERIOD_DAILY:
-					paidUntil += 24 * 60 * 60;
-					break;
-				case RENTPERIOD_WEEKLY:
-					paidUntil += 24 * 60 * 60 * 7;
-					break;
-				case RENTPERIOD_MONTHLY:
-					paidUntil += 24 * 60 * 60 * 30;
-					break;
-				case RENTPERIOD_YEARLY:
-					paidUntil += 24 * 60 * 60 * 365;
-					break;
-				default:
-					break;
+			// the next rent is due one period after the old due date, so paying
+			// late does not move the due date; a first rent (no due date yet), or
+			// one whose next due date has passed as well (the server was down for
+			// a long time, or the period changed), starts a period from now, so
+			// the rent is never charged twice in a row
+			time_t paidUntil = house->getPaidUntil();
+			if (paidUntil != 0) {
+				paidUntil += rentPeriodSeconds;
+			}
+			if (paidUntil <= currentTime) {
+				paidUntil = currentTime + rentPeriodSeconds;
 			}
 
 			house->setPaidUntil(paidUntil);
