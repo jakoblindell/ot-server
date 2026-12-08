@@ -2978,6 +2978,20 @@ void Game::playerSay(uint32_t playerId, uint16_t channelId, SpeakClasses type,
 
 	player->resetIdleTime();
 
+	// The speak type comes from the client. Red and anonymous red channel
+	// messages and report answers need the permissions below; without them a
+	// player speaks in the normal channel colour or sends a normal private
+	// message. Channel scripts can still restrict them further.
+	if (type == TALKTYPE_CHANNEL_R2 && !player->hasFlag(PlayerFlag_CanTalkRedChannelAnonymous)) {
+		type = TALKTYPE_CHANNEL_R1;
+	}
+	if (type == TALKTYPE_CHANNEL_R1 && player->getAccountType() < ACCOUNT_TYPE_GAMEMASTER && !player->hasFlag(PlayerFlag_CanTalkRedChannel)) {
+		type = TALKTYPE_CHANNEL_Y;
+	}
+	if (type == TALKTYPE_RVR_ANSWER && player->getAccountType() < ACCOUNT_TYPE_GAMEMASTER) {
+		type = TALKTYPE_PRIVATE;
+	}
+
 	if (playerSaySpell(player, type, text)) {
 		return;
 	}
