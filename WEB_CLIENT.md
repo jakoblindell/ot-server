@@ -31,6 +31,12 @@ address, so connection flood limits, IP bans and `lastip` apply per player
 rather than to the proxy. Only enable it when the game ports are not reachable
 directly from the internet.
 
+The server uses the last `X-Forwarded-For` entry only, so the proxy must put
+the player's address last. The example below sets the header to the address
+Caddy sees (`{client_ip}`), replacing any `X-Forwarded-For` in the request.
+With nginx, `proxy_set_header X-Forwarded-For $remote_addr;` does the same.
+Other address headers (`X-Real-IP` and so on) are not used.
+
 Example Caddyfile. Port 443 serves both the client page and the game
 connection: WebSocket upgrade requests go to the game server, everything else
 to the files.
@@ -38,7 +44,9 @@ to the files.
 ```
 game.example.com {
 	@game header Upgrade websocket
-	reverse_proxy @game 127.0.0.1:7172
+	reverse_proxy @game 127.0.0.1:7172 {
+		header_up X-Forwarded-For {client_ip}
+	}
 
 	root * /srv/otclient-web
 	header {
@@ -49,7 +57,9 @@ game.example.com {
 }
 
 game.example.com:7171 {
-	reverse_proxy 127.0.0.1:7171
+	reverse_proxy 127.0.0.1:7171 {
+		header_up X-Forwarded-For {client_ip}
+	}
 }
 ```
 
