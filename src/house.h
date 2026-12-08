@@ -33,6 +33,10 @@ class Player;
 class AccessList
 {
 	public:
+		// the longest list a player can save from the game (well inside one
+		// protocol string, so the edit window can always show it)
+		static constexpr size_t MAX_LENGTH = 4096;
+
 		void parseList(const std::string& list);
 		void addPlayer(const std::string& name);
 		void addGuild(const std::string& name);
