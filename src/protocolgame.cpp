@@ -2160,7 +2160,18 @@ void ProtocolGame::sendHouseWindow(uint32_t windowTextId, const std::string& tex
 	msg.addByte(0x97);
 	msg.addByte(0x00);
 	msg.add<uint32_t>(windowTextId);
-	msg.addString(text);
+	if (text.length() <= NetworkMessage::MAX_STRING_LENGTH) {
+		msg.addString(text);
+	} else {
+		// A list saved before lists had a length limit (or set by a script)
+		// can be longer than one string: show its whole lines that fit, so
+		// the window opens and the list can be shortened
+		size_t end = text.rfind('\n', NetworkMessage::MAX_STRING_LENGTH);
+		if (end == std::string::npos) {
+			end = NetworkMessage::MAX_STRING_LENGTH;
+		}
+		msg.addString(text.substr(0, end));
+	}
 	writeToOutputBuffer(msg);
 }
 

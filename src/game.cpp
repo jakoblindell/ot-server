@@ -2296,7 +2296,12 @@ void Game::playerUpdateHouseWindow(uint32_t playerId, uint8_t listId, uint32_t w
 
 	House* house = player->getEditHouse(internalWindowTextId, internalListId);
 	if (house && house->canEditAccessList(internalListId, player) && internalWindowTextId == windowTextId && listId == 0) {
-		house->setAccessList(internalListId, text);
+		if (text.length() > AccessList::MAX_LENGTH) {
+			// the list stays as it was
+			player->sendCancelMessage("This list is too long. It may have at most " + std::to_string(AccessList::MAX_LENGTH) + " characters.");
+		} else {
+			house->setAccessList(internalListId, text);
+		}
 	}
 
 	player->setEditHouse(nullptr);
