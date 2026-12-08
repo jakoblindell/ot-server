@@ -4457,6 +4457,10 @@ void Game::playerCloseRuleViolationReport(uint32_t playerId, const std::string& 
 		return;
 	}
 
+	if (player->getAccountType() < ACCOUNT_TYPE_GAMEMASTER) {
+		return;
+	}
+
 	Player* reporter = getPlayerByName(name);
 	if (!reporter) {
 		return;
