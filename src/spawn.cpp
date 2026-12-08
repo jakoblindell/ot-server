@@ -328,8 +328,16 @@ void Spawn::removeMonster(Monster* monster)
 {
 	for (auto it = spawnedMap.begin(), end = spawnedMap.end(); it != end; ++it) {
 		if (it->second == monster) {
+			// the monster left its spawn point (it was convinced): the point
+			// spawns again after its interval, as when its monster dies
+			uint32_t spawnId = it->first;
+			if (spawnId != 0) {
+				spawnMap[spawnId].lastSpawn = OTSYS_TIME();
+			}
+
 			monster->decrementReferenceCounter();
 			spawnedMap.erase(it);
+			startSpawnCheck();
 			break;
 		}
 	}
