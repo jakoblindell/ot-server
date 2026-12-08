@@ -644,10 +644,6 @@ bool IOLoginData::savePlayer(Player* player)
 
 bool IOLoginData::savePlayerInTransaction(Player* player)
 {
-	if (player->getHealth() <= 0) {
-		player->changeHealth(1);
-	}
-
 	Database* db = Database::getInstance();
 
 	std::ostringstream query;
@@ -681,7 +677,9 @@ bool IOLoginData::savePlayerInTransaction(Player* player)
 	query << "`level` = " << player->level << ',';
 	query << "`group_id` = " << player->group->id << ',';
 	query << "`vocation` = " << player->getVocationId() << ',';
-	query << "`health` = " << player->health << ',';
+	// A player saved at 0 hitpoints (whose death is processed in the next
+	// creature check) is stored with 1; the player in the world keeps 0
+	query << "`health` = " << std::max<int32_t>(1, player->health) << ',';
 	query << "`healthmax` = " << player->healthMax << ',';
 	query << "`experience` = " << player->experience << ',';
 	query << "`lookbody` = " << static_cast<uint32_t>(player->defaultOutfit.lookBody) << ',';
