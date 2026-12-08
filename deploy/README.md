@@ -116,10 +116,11 @@ Every player address is checked twice:
   (`GAME_CONNECTIONS_PER_MINUTE`, `LOGINS_PER_MINUTE`, 30 each by default;
   more get "429 Too Many Requests"). The login limit is also what stops
   password guessing: the game server has no lockout after wrong passwords.
-- **The game server** gets the address from Caddy (`X-Real-IP`, trusted
-  because `trustForwardedFor` is on and the game ports are not published) and
-  applies its IP bans and its connection flood check (more than 5
-  connections within moments blocks that address for a few seconds).
+- **The game server** gets the address from Caddy (the last
+  `X-Forwarded-For` entry; Caddy sends the player's address as the only
+  entry, trusted because `trustForwardedFor` is on and the game ports are not
+  published) and applies its IP bans and its connection flood check (more
+  than 5 connections within moments blocks that address for a few seconds).
 
 The game server also disconnects a connection that sends more than
 `MAX_PACKETS_PER_SECOND` packets per second (25 by default, averaged over a

@@ -11,10 +11,11 @@
 #   are believed. Default: none (Caddy is reached directly). Behind
 #   Cloudflare: "cloudflare".
 #
-# The player's address ({client_ip}) is what the limits count, and it goes to
-# the game server as X-Real-IP for its own checks (IP bans, connection
-# floods; see trustForwardedFor in config.lua). Players cannot choose it:
-# address headers are only read from the trusted proxies.
+# The player's address ({client_ip}) is what the limits count. It goes to the
+# game server as the only X-Forwarded-For entry, for its own checks (IP bans,
+# connection floods; see trustForwardedFor in config.lua), and to the website
+# as X-Real-IP. Players cannot choose it: address headers are only read from
+# the trusted proxies.
 
 {
 	order rate_limit before reverse_proxy
@@ -57,7 +58,7 @@
 	# connection needs its own, ahead of the website's catch-all one)
 	handle @game {
 		reverse_proxy server:7172 {
-			header_up X-Real-IP {client_ip}
+			header_up X-Forwarded-For {client_ip}
 		}
 	}
 
@@ -104,6 +105,6 @@
 		}
 	}
 	reverse_proxy server:7171 {
-		header_up X-Real-IP {client_ip}
+		header_up X-Forwarded-For {client_ip}
 	}
 }
