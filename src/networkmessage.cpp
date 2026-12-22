@@ -48,19 +48,6 @@ Position NetworkMessage::getPosition()
 	return pos;
 }
 
-void NetworkMessage::addString(const std::string& value)
-{
-	size_t stringLen = value.length();
-	if (!canAdd(stringLen + 2) || stringLen > MAX_STRING_LENGTH) {
-		return;
-	}
-
-	add<uint16_t>(stringLen);
-	memcpy(buffer + info.position, value.c_str(), stringLen);
-	info.position += stringLen;
-	info.length += stringLen;
-}
-
 void NetworkMessage::addDouble(double value, uint8_t precision/* = 2*/)
 {
 	addByte(precision);
