@@ -283,7 +283,8 @@ export async function resolveImageClash(keep: 'ours' | 'image', by: string) {
 
 export const CONFIG_FIELDS = [
 	{ key: 'worldType', label: 'World type', kind: 'choice', choices: ['pvp', 'no-pvp', 'pvp-enforced'] },
-	{ key: 'rateExp', label: 'Experience rate', kind: 'number', hint: 'Only used when experience stages are off (data/XML/stages.xml)' },
+	{ key: 'experienceStages', label: 'Experience stages', kind: 'boolean', hint: 'On: the experience rate depends on the level (data/XML/stages.xml). Off: the experience rate below applies at every level' },
+	{ key: 'rateExp', label: 'Experience rate', kind: 'number', hint: 'Only used when experience stages are off' },
 	{ key: 'rateSkill', label: 'Skill rate', kind: 'number' },
 	{ key: 'rateMagic', label: 'Magic level rate', kind: 'number' },
 	{ key: 'rateLoot', label: 'Loot rate', kind: 'number' },

@@ -189,6 +189,10 @@ member's name, so each file has a history with diffs and restore.
   monsters, NPCs, spells, items, config, ...) can go live at once.
 - Lua and XML are checked before saving; a file with a syntax error is not
   saved.
+- The rates are under Admin > Config & rates and can go live at once. For
+  higher rates on a test server, turn the experience stages off there and
+  set the rates. Every server has its own files, so this changes no other
+  server.
 - On every start `game-files.sh` also merges the files of a newly built
   server image into the volume, so `git pull && docker compose up -d
   --build` brings updates without losing staff edits. When an update and a
@@ -201,31 +205,6 @@ member's name, so each file has a history with diffs and restore.
 
 The Console page shows the server's output (`logs/server.log` in the same
 volume).
-
-### Higher rates on a test server
-
-Four optional settings in `.env` replace the normal rates, for example on
-staging:
-
-```sh
-RATE_EXP=50
-RATE_SKILL=50
-RATE_MAGIC=50
-RATE_LOOT=3
-```
-
-`docker compose up -d server` applies them (the game server restarts, so
-players are disconnected for a moment). Remove the lines and run it again
-to go back.
-
-- A rate that is empty or missing keeps its normal value, so a server
-  without these lines is not affected.
-- `RATE_EXP` is the same at every level: it replaces the experience stages
-  (`data/XML/stages.xml`). Daily hunt rewards grow with it too.
-- They win over the website's Config & rates page, which keeps showing the
-  values in `config.lua`. The home page shows the rates that apply.
-- As with the stages, characters without a vocation get no experience rate
-  from level 8 (`data/events/scripts/player.lua`).
 
 ## Backups
 
@@ -279,8 +258,7 @@ docker compose exec -T db sh -c 'mariadb -u"$MARIADB_USER" -p"$MARIADB_PASSWORD"
 
 - Game settings (rates, PvP and so on) come from the repository's
   `config.lua`; `deploy/config.lua` only overrides database, network and
-  name settings from `.env`, and the rates if they are set there (see
-  "Higher rates on a test server"). Rebuild the `server` image after changing
+  name settings from `.env`. Rebuild the `server` image after changing
   `config.lua`.
 - The game ports are not published, so desktop clients cannot connect to
   this setup yet. Publishing them would also require turning off
