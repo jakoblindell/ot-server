@@ -422,6 +422,24 @@ void ProtocolGame::sendVocation()
 	writeToOutputBuffer(msg);
 }
 
+// "1" while the player has no food left, "0" while they have: the 7.92
+// protocol has no hunger state, and its icons message has no bit left for it
+static constexpr uint8_t EXTENDED_OPCODE_HUNGRY = 109;
+
+void ProtocolGame::sendHungry(bool hungry)
+{
+	const auto connection = getConnection();
+	if (!player || !connection || !connection->isWebSocketConnection()) {
+		return;
+	}
+
+	NetworkMessage msg;
+	msg.addByte(0x32);
+	msg.addByte(EXTENDED_OPCODE_HUNGRY);
+	msg.addString(hungry ? "1" : "0");
+	writeToOutputBuffer(msg);
+}
+
 static constexpr uint8_t EXTENDED_OPCODE_CORPSE = 101;
 
 void ProtocolGame::sendCorpseMark(const Item* corpse, bool opened)
@@ -2011,6 +2029,7 @@ void ProtocolGame::sendAddCreature(const Creature* creature, const Position& pos
 
 	player->sendIcons();
 	sendVocation();
+	player->sendHungry();
 	sendMonsterHealth();
 	sendChatCommands();
 }
