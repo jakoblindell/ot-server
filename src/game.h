@@ -469,6 +469,9 @@ class Game
 		}
 
 		bool loadExperienceStages();
+		// data/XML/stages.xml enables the stages, and config.lua's
+		// experienceStages has not switched them off: rateExp applies then
+		bool hasExperienceStages() const;
 		uint64_t getExperienceStage(uint32_t level);
 
 		void loadMotdNum();

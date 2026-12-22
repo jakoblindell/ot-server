@@ -50,6 +50,11 @@ services:
       # Server time: the daily server save happens at 08:00 in this zone
       TZ: ${TZ:-Europe/Stockholm}
       MAX_PACKETS_PER_SECOND: ${MAX_PACKETS_PER_SECOND:-25}
+      # Empty: the normal rates (config.lua, data/XML/stages.xml)
+      RATE_EXP: ${RATE_EXP:-}
+      RATE_SKILL: ${RATE_SKILL:-}
+      RATE_MAGIC: ${RATE_MAGIC:-}
+      RATE_LOOT: ${RATE_LOOT:-}
     volumes:
       # data/ and config.lua as a git repository the website edits
       - game-files:/srv/game-files

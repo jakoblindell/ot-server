@@ -156,7 +156,7 @@
 			<div class="card-body">
 				<dl class="rates">
 					<dt>Experience</dt>
-					<dd class="pixel">stages</dd>
+					<dd class="pixel">{data.status.rates.stages ? 'stages' : rate(data.status.rates.experience)}</dd>
 					<dt>Skills</dt>
 					<dd class="pixel">{rate(data.status.rates.skill)}</dd>
 					<dt>Magic level</dt>
