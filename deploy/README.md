@@ -161,6 +161,12 @@ on two-step login on the account page (the admin pages need it) and open
 ./make-staff.sh myaccount god
 ```
 
+This also adds a staff character to the account: "God ..." (or "GM ..." for a
+gamemaster), named after the account's highest character, at level 2 without a
+vocation and in the gamemaster outfit. To choose the name yourself:
+`./make-staff.sh myaccount god "Some Name"`. An account that already has one
+for the role gets no second one.
+
 Gods can then give other accounts roles on the website. Gamemasters can do
 everything about players except permanent bans, IP bans and deleting
 characters; server actions and roles are for gods.
