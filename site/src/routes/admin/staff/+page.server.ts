@@ -1,7 +1,8 @@
 import { fail } from '@sveltejs/kit';
-import { execute, query, queryOne } from '$lib/server/db';
+import { query, queryOne } from '$lib/server/db';
 import { accountTypes } from '$lib/server/game';
 import { audit, requireStaff } from '$lib/server/staff';
+import { setStaffRole } from '$lib/server/staffcharacters';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
@@ -25,11 +26,14 @@ export const actions: Actions = {
 		const account = await queryOne<{ id: number; type: number }>('SELECT id, type FROM accounts WHERE name = :name', { name });
 		if (!account) return fail(400, { error: `No account named ${name}.` });
 		if (account.id === me.id) return fail(400, { error: 'You cannot change your own role.' });
-		await execute('UPDATE accounts SET type = :type WHERE id = :id', { type, id: account.id });
-		// Gamemasters and gods are in the game's gamemaster/god group too
-		const group = type >= 5 ? 3 : type === 4 ? 2 : 1;
-		await execute('UPDATE players SET group_id = :group WHERE account_id = :id', { group, id: account.id });
+		const result = await setStaffRole(account.id, type, String(form.get('character') ?? ''));
+		if ('error' in result) return fail(400, { error: result.error });
 		await audit(event, 'staff.role', `Set ${name} to ${accountTypes[type]}`, { accountId: account.id });
-		return { message: `${name} is now ${accountTypes[type]}. It applies at their next login.` };
+		const notes = [`${name} is now ${accountTypes[type]}.`];
+		if (result.created) notes.push(`Added the character ${result.created}.`);
+		if (result.left.length) {
+			notes.push(`Without powers now, but still named like staff: ${result.left.join(', ')}. Better delete it.`);
+		}
+		return { message: notes.join(' ') };
 	}
 };

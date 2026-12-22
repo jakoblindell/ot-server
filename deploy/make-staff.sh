@@ -4,12 +4,16 @@
 # and adds its staff character.
 #   ./make-staff.sh ACCOUNT_NAME god|gamemaster|player ["Character Name"]
 # Staff need two-step login (set up on the account page) before the admin
-# pages open. The account's characters move to the matching game group.
+# pages open.
 #
 # The staff character is "God ..." or "GM ...", after the given name or else
-# the account's highest character. It starts in Thais at level 2 without a
+# the account's main character. It starts in Thais at level 2 without a
 # vocation, in the gamemaster outfit. An account that has one for the role
-# gets no second one.
+# gets no second one. Only that character has powers in the game: all others
+# on the account are normal players.
+#
+# The website does the same (site/src/lib/server/staffcharacters.ts); keep
+# the two alike.
 set -eu
 
 if [ $# -lt 2 ] || [ $# -gt 3 ]; then
@@ -24,9 +28,9 @@ case $account in
 	*[!A-Za-z0-9]*|'') echo "the account name may only contain letters and digits" >&2; exit 1 ;;
 esac
 case $2 in
-	god) type=5; group=3; prefix=God ;;
-	gamemaster) type=4; group=2; prefix=GM ;;
-	player) type=1; group=1; prefix='' ;;
+	god) type=5; prefix=God ;;
+	gamemaster) type=4; prefix=GM ;;
+	player) type=1; prefix='' ;;
 	*) echo "role must be god, gamemaster or player" >&2; exit 1 ;;
 esac
 
@@ -42,6 +46,17 @@ if [ -z "$id" ]; then
 	exit 1
 fi
 
+# The game group each character gets: 3 god, 2 gamemaster, 1 player
+group="CASE WHEN $type >= 5 AND name LIKE 'God %' THEN 3 WHEN $type >= 4 AND name LIKE 'GM %' THEN 2 ELSE 1 END"
+
+# The game writes a character's group back when it logs out
+online=$(echo "SELECT GROUP_CONCAT(name SEPARATOR ', ') FROM players WHERE account_id = $id AND group_id <> $group
+	AND id IN (SELECT player_id FROM players_online) HAVING COUNT(*) > 0;" | sql)
+if [ -n "$online" ]; then
+	echo "log out first, then run this again: $online" >&2
+	exit 1
+fi
+
 # The staff character to add (none for players, or when there is one). The
 # website allows no other character a name that starts with GM or God.
 create=''
@@ -50,7 +65,7 @@ if [ -n "$prefix" ]; then
 	if [ -z "$existing" ]; then
 		if [ -z "$name" ]; then
 			name=$(echo "SELECT name FROM players WHERE account_id = $id AND deletion = 0
-				AND name NOT LIKE 'GM %' AND name NOT LIKE 'God %' ORDER BY level DESC, id LIMIT 1;" | sql)
+				AND name NOT LIKE 'GM %' AND name NOT LIKE 'God %' ORDER BY group_id DESC, level DESC, id LIMIT 1;" | sql)
 		fi
 		name=${name#"$prefix "}
 		case $name in
@@ -80,7 +95,7 @@ fi
 INSERT INTO players (name, group_id, account_id, level, vocation, health, healthmax, experience,
                      looktype, maglevel, mana, manamax, soul, town_id, posx, posy, posz, cap, sex,
                      lastlogin, conditions)
-VALUES ('$create', $group, $id, 2, 0, 155, 155, 100,
+VALUES ('$create', 1, $id, 2, 0, 155, 155, 100,
         75, 0, 5, 5, 100, 1, 32369, 32241, 7, 410, 1,
         UNIX_TIMESTAMP(), '');
 SET @player_id = LAST_INSERT_ID();
@@ -102,10 +117,9 @@ if [ -n "$create" ]; then
 	echo "Added the character $create."
 elif [ -n "$prefix" ]; then
 	echo "It already has the character $existing."
-else
-	left=$(echo "SELECT GROUP_CONCAT(name SEPARATOR ', ') FROM players WHERE account_id = $id AND deletion = 0
-		AND (name LIKE 'GM %' OR name LIKE 'God %') HAVING COUNT(*) > 0;" | sql)
-	if [ -n "$left" ]; then
-		echo "Still on the account, now without powers: $left. Delete it so nobody takes it for staff."
-	fi
+fi
+left=$(echo "SELECT GROUP_CONCAT(name SEPARATOR ', ') FROM players WHERE account_id = $id AND deletion = 0
+	AND group_id = 1 AND (name LIKE 'GM %' OR name LIKE 'God %') HAVING COUNT(*) > 0;" | sql)
+if [ -n "$left" ]; then
+	echo "Without powers now, but still named like staff: $left. Better delete it."
 fi
