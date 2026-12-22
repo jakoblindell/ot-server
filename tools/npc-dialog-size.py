@@ -120,6 +120,8 @@ def offer_length(offer, items, with_amount_words=True):
     n = len('{"item":,"name":,"price":,"weight":,"stackable":,"words":,"amounts":}')
     n += 5 + json_length(name) + price_digits(offer) + len(str(weight)) + (4 if cumulative else 5)
     n += json_length(offer.words) + 5
+    if offer.sell:
+        n += len(',"have":,"worn":') + NUMBER + 1
     if with_amount_words and offer.amount_words:
         n += len(',"amountWords":') + json_length(offer.amount_words)
     return n
