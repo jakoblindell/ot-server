@@ -150,7 +150,6 @@
 	<action itemid="3702" script="misc/special_rights.lua" />
 	
 	<!-- Fun -->
-	<action actionid="17572" script="misc/rookgard_skip.lua" />
 	<action itemid="611" script="misc/snowheap.lua" />
 	<action itemid="2974" script="misc/water_pipe.lua" />
 	<action itemid="2976" script="misc/birdcage.lua" />
