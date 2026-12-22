@@ -46,7 +46,6 @@ VANISH,!                 -> "Asha Thrazi, traveller."
 "magic"         -> "I can heal you or even teach you some spells of healing."
 "druid"         -> "Druids are great healers."
 "sorcerer"      -> "They understand so few..."
-"spellbook"     -> "I have none here."
 "spell"         -> "I teach the spells 'Light Healing', 'Antidote', 'Antidote Rune', 'Intense Healing', 'Intense Healing Rune, 'Ultimate Healing', and 'Ultimate Healing Rune'."
 
 Druid,"light","healing"           -> String="Light Healing", Price=170,  "Do you want to buy the spell 'Light Healing' for %P gold?", Topic=3

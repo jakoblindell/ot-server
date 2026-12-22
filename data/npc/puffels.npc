@@ -33,7 +33,6 @@ VANISH,!           -> "Whatever."
 "hugo"      -> "Hugo? I heared it was an accident that created this beast."
 "beast"     -> "I don't know more about it."
 
-"spellbook" -> "Ask a shop owner for that."
 "spell"     -> "I have 'Magic Rope', 'Levitate', 'Haste', 'Berserk', 'Force Strike', 'Energy Strike', and 'Flame Strike'."
 
 "magic","rope"             -> String="Magic Rope", Price=200,  "Do you want to learn the spell 'Magic Rope' for %P gold?", Topic=1

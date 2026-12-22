@@ -1,7 +1,7 @@
 # GIMUD - Graphical Interface Multi User Dungeon
 # gen-t-gems-s.ndb: Datenbank für generischen Edelsteinverkauf
 
-"offer"           -> "I'm selling life and mana fluids, runes, and spellbooks."
+"offer"           -> "I'm selling life and mana fluids and runes."
 "goods"           -> *
 "do","you","sell" -> *
 "do","you","have" -> *
@@ -9,7 +9,6 @@
 "life","fluid" -> Type=2874, Data=11, Amount=1, Price=60, "Do you want to buy life fluid for %P gold?", Topic=30
 "mana","fluid" -> Type=2874, Data=10, Amount=1, Price=100, "Do you want to buy mana fluid for %P gold?", Topic=30
 "rune"         -> Type=3147, Amount=1, Price=10, "Do you want to buy a blank rune for %P gold?", Topic=31
-"spellbook"    -> Type=3059, Amount=1, Price=150, "Do you want to buy a spellbook for %P gold?", Topic=31
 
 %1,0<%1,"life","fluid" -> Type=2874, Data=11, Amount=%1, Price=60*%1, "Do you want to buy %A potions of life fluid for %P gold?", Topic=30
 %1,0<%1,"mana","fluid" -> Type=2874, Data=10, Amount=%1, Price=100*%1, "Do you want to buy %A potions of mana fluid for %P gold?", Topic=30

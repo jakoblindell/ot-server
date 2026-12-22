@@ -212,5 +212,4 @@ Topic=3                                   -> "As you wish."
 "shield"        -> "I am selling wooden shields and steel shields. What do you want?"
 "trousers"      -> "I am selling chain legs. Do you want to buy any?"
 "legs"          -> *
-"spellbook"     -> "I have none here."
 }

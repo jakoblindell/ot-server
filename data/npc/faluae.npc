@@ -52,7 +52,6 @@ druid,"rod",QuestValue(333)<1  -> "Oh, you did not purchase your first magical r
 "magic"         -> "I learned a little about some minor spells."
 "druid"         -> "Druids are very close to Crunor."
 "sorcerer"      -> "They are so ... destructive."
-"spellbook"     -> "Sorry, I have none on me."
 "spell"         -> "I could teach you the spells of 'Light', 'Great Light', 'Food', and 'Find Person'."
 
 Druid,"find","person"        -> String="Find Person", Price=80,   "Do you want to buy the spell 'Find Person' for %P gold?", Topic=3

@@ -13678,7 +13678,7 @@ Attributes  = {Weight=200,Brightness=2,LightColor=215}
 
 TypeID      = 3059
 Name        = "a spellbook"
-Flags       = {Text,Take}
+Flags       = {Take}
 Attributes  = {Weight=5800}
 
 TypeID      = 3060

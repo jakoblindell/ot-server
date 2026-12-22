@@ -21,13 +21,13 @@ VANISH,!                           -> "These impatient young brats!"
 
 "bye"              -> "Good bye, %N", Idle
 "farewell"         -> *
-"job"              -> "I am the head alchemist of Carlin. I keep the secret recipies of our ancestors. Besides, I am selling mana and life fluids, spellbooks, wands, rods and runes."
+"job"              -> "I am the head alchemist of Carlin. I keep the secret recipies of our ancestors. Besides, I am selling mana and life fluids, wands, rods and runes."
 "name"             -> "I am the illusterous Rachel, of course."
 "time"             -> "Time is of no meaning to us sorcerers."
 "wisdom"           -> "Wisdom arises from patience."
 "patience"         -> "You have to free yourself from unpatience to learn the deeper secrets of magic."
 "ancestor"         -> "We are a guild of old traditions and even older secrets."
-"sorcerer"         -> "Spells are the minor parts that make a sorcerer. To be one is a state of mind, not of a full spellbook."
+"sorcerer"         -> "Spells are the minor parts that make a sorcerer. To be one is a state of mind, not of a long list of spells."
 "power"            -> "Power is important, but it is just the way, not the ultimate goal."
 "goal"             -> "This secrect will be taught you by life, not by me."
 "vocation"         -> "Your vocation is your profession. There are four vocations in Tibia: Sorcerers, paladins, knights, and druids."
@@ -35,7 +35,6 @@ VANISH,!                           -> "These impatient young brats!"
 "spells"           -> *
 
 "rune"             -> "I sell blank runes and spell runes."
-"spellbook"        -> Type=3059, Amount=1,  Price=150,   "A spellbook is a nice tool for beginners. Do you want to buy one for %P gold?",Topic=2
 "blank","rune"     -> Type=3147, Amount=1,  Price=10,    "Do you want to buy one for %P gold?", Topic=2
 "mana","fluid"     -> Type=2874, Data=10, Amount=1,  Price=55,    "Do you want to buy mana fluid for %P gold?", Topic=3
 "life","fluid"     -> Type=2874, Data=11, Amount=1,  Price=60,     "Do you want to buy life fluid for %P gold?", Topic=3
@@ -47,7 +46,6 @@ VANISH,!                           -> "These impatient young brats!"
 "backpack","blank","rune" -> Type=3147, Amount=1, Price=11*20, "Do you want to buy a backpack of blank rune for %P gold?", Topic=7
 "bp","blank","rune" -> *
 
-%1,1<%1,"spellbook"     -> Type=3059, Amount=%1, Price=150*%1, "Do you want to buy %A spellbooks for %P gold?",Topic=2
 %1,1<%1,"blank","rune"  -> Type=3147, Amount=%1, Price=10*%1,  "Do you want to buy %A runes for %P gold?", Topic=2
 %1,1<%1,"mana","fluid"  -> Type=2874, Data=10, Amount=%1, Price=55*%1, "Do you want to buy %A potions of mana fluid for %P gold?", Topic=3
 %1,1<%1,"life","fluid"  -> Type=2874, Data=11, Amount=%1, Price=60*%1,  "Do you want to buy %A potions of life fluid for %P gold?", Topic=3

@@ -36,7 +36,6 @@ VANISH,!                    -> "Take care out there, young one. <cough>"
 "life","fluid"         -> *
 "mana","fluid"         -> *
 "blank","rune"         -> *
-"spellbook"            -> *
 
 
 sorcerer,"wand",QuestValue(333)<1  -> "Oh, you did not purchase your first magical wand yet? Please take this little present from me as your magic teacher!",SetQuestValue(333,1),Type=3074, Amount=1,Create(Type)
@@ -125,7 +124,7 @@ Topic=2       -> "Hmm, I have no spells for this level, but for many levels from
 Topic=3,"yes",SpellKnown(String)=1        -> "<cough> Come on, young one, you already know this spell."
 Topic=3,"yes",Level<SpellLevel(String)    -> Amount=SpellLevel(String), "You have to be level %A to learn this spell."
 Topic=3,"yes",CountMoney<Price            -> "You need some more money."
-Topic=3,"yes"                             -> "IT BE! <cough> <cough> Now look into your spellbook for the words of this spell.", DeleteMoney, EffectOpp(13), TeachSpell(String)
+Topic=3,"yes"                             -> "IT BE! <cough> <cough> Now you know this spell.", DeleteMoney, EffectOpp(13), TeachSpell(String)
 Topic=3                                   -> "As you wish."
 
 Topic=4,"yes",CountMoney>=Price -> "Here, young one.", DeleteMoney, Create(Type)

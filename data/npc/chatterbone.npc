@@ -35,7 +35,6 @@ VANISH,!           -> "... Good... Bye"
 "sorcerer"        -> "... You... buy spells?"
 "power"           -> *
 "druid"           -> "... Ask Smiley..."
-"spellbook"       -> "... You buy book... store spells... other counter..."
 "rune"            -> "... Runes... mighty stones... other counter..."
 Sorcerer,"spell"  -> "... Spells... rune spells... instant spells... what you want? ... Or for which level?", Topic=2
 "spell"           -> "... Only sorcerers..."

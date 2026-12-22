@@ -31,7 +31,6 @@ VANISH,!           -> "Goodbye."
 "news"      -> "I have heard nothing of intrest lately, sorry."
 "rumors"    -> *
 
-"spellbook" -> "Please ask the stationer in the west tower for that."
 "spell"     -> "I have 'Ultimate Light', 'Soulfire', 'Magic Wall', 'Cancel Invisibility', and 'Undead Legion'. Are you interested?"
 
 "ultimate","light",Sorcerer      -> String="Ultimate Light", Price=1600, "Do you want to learn the spell 'Ultimate Light' for %P gold?", Topic=1

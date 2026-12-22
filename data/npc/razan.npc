@@ -37,7 +37,6 @@ VANISH,!           -> "Daraman's blessings."
 "tibia"          -> "The world is a dangerous place for body and for soul."
 "knight"         -> "The way of the warrior is not that different from the way to ascension."
 "paladin"        -> *
-"spellbook"      -> "In a spellbook, your spells are listed. There you will find the pronunciation of each spell. Rely more on your skills, though."
 Knight,"spell"  -> "I can teach you healing spells and support spells. What kind of spell do you wish to learn? You can also tell me for which level you would like to learn a spell, if you prefer that.", Topic=2
 Paladin,"spell" -> "I can teach you rune spells and instant spells. What kind of spell do you wish to learn? You can also tell me for which level you would like to learn a spell, if you prefer that.", Topic=3
 "spell"         -> "Sorry, I only teach spells to knights and paladins."
@@ -110,7 +109,7 @@ Paladin,"invisible"          -> String="Invisible", Price=2000, "Do you want to 
 Topic=4,"yes",SpellKnown(String)=1        -> "You already know how to cast this spell."
 Topic=4,"yes",Level<SpellLevel(String)    -> Amount=SpellLevel(String), "You have to be level %A to learn this spell."
 Topic=4,"yes",CountMoney<Price            -> "Return when you have enough gold."
-Topic=4,"yes"                             -> "Here you are. Look in your spellbook for the pronunciation of this spell.", DeleteMoney, EffectOpp(13), TeachSpell(String)
+Topic=4,"yes"                             -> "Here you are. You know this spell now.", DeleteMoney, EffectOpp(13), TeachSpell(String)
 Topic=4                                   -> "Maybe next time."
 
 "addon",QuestValue(17557)=5,male -> "Only oriental weaponmasters may wear it. Just like you."

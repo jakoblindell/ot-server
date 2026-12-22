@@ -57,7 +57,6 @@ VANISH,!                   -> "Bye."
 "warrior"       -> "Of course, we aren't as strong as knights, but no druid or sorcerer will ever defeat a paladin with a sword."
 "magician"      -> "There are many magic spells and runes paladins can use."
 "missile"       -> "Paladins are the best missile fighters in Tibia!"
-"spellbook"     -> "In a spellbook your spells are listed. There you will find the pronunciation of each spell. If you want to buy one, visit Xodet in his magic shop."
 "spell",Paladin -> "I can teach you rune spells and instant spells. What kind of spell do you wish to learn? You can also tell me for which level you would like to learn a spell, if you prefer that.", Topic=2
 "spell"         -> "Sorry, I only sell spells to paladins."
 
@@ -110,7 +109,7 @@ Paladin,"invisible"          -> String="Invisible", Price=2000, "Do you want to 
 Topic=3,"yes",SpellKnown(String)=1        -> "You already know how to cast this spell."
 Topic=3,"yes",Level<SpellLevel(String)    -> Amount=SpellLevel(String), "You must be level %A to learn this spell."
 Topic=3,"yes",CountMoney<Price            -> "Oh. You do not have enough money."
-Topic=3,"yes"                             -> "Here you are. Look in your spellbook for the pronunciation of this spell.", DeleteMoney, EffectOpp(13), TeachSpell(String)
+Topic=3,"yes"                             -> "Here you are. You know this spell now.", DeleteMoney, EffectOpp(13), TeachSpell(String)
 Topic=3                                   -> "Ok. Then not."
 
 "sniper","gloves",Count(5875)<=0 -> "We are always looking for sniper gloves. They are supposed to raise accuracy. If you find a pair, bring them here. Maybe I can offer you a nice trade."

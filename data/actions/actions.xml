@@ -183,7 +183,6 @@
 	<action itemid="6101" script="misc/weapons.lua" />
 	<action itemid="6527" script="misc/weapons.lua" />
 	<action itemid="6553" script="misc/weapons.lua" />
-	<action itemid="3059" script="misc/spellbook.lua" />
 	<action fromid="5792" toid="5797" script="misc/dice.lua" />
 	<action itemid="3114" script="misc/skull_candle.lua" />
 	<action itemid="5957" script="misc/lottery_ticket.lua" />
