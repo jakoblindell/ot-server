@@ -107,6 +107,15 @@ class Connection : public std::enable_shared_from_this<Connection>
 
 		// Whether ip (network byte order) may supply X-Forwarded-For
 		static bool isTrustedProxy(uint32_t ip);
+		// The number a client address (text) is kept under; see connection.cpp
+		static uint32_t addressKey(const std::string& text);
+
+		// The client's IPv6 address forwarded by a trusted proxy, if it had
+		// one (getIP() returns its key)
+		std::string getForwardedIPv6() {
+			std::lock_guard<std::recursive_mutex> lockClass(connectionLock);
+			return forwardedIPv6;
+		}
 
 	private:
 		using ReadHandler = std::function<void(const boost::system::error_code&)>;
@@ -165,7 +174,12 @@ class Connection : public std::enable_shared_from_this<Connection>
 		ReadHandler wsReadHandler;
 		std::string wsResponse;
 		uint8_t wsFrameHeader[4];
+		// Set once a trusted proxy has forwarded the client's address: getIP()
+		// then returns forwardedIP, its addressKey() (0 when the proxy sent
+		// something that is not an address)
+		bool hasForwardedIP = false;
 		uint32_t forwardedIP = 0;
+		std::string forwardedIPv6;
 };
 
 #endif

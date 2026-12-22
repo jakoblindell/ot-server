@@ -155,6 +155,7 @@ void ProtocolGame::login(const std::string& name, uint32_t accountId, OperatingS
 		}
 
 		player->lastIP = player->getIP();
+		logIPv6Address();
 		player->lastLoginSaved = std::max<time_t>(time(nullptr), player->lastLoginSaved + 1);
 		acceptPackets = true;
 	} else {
@@ -217,8 +218,24 @@ void ProtocolGame::connect(uint32_t playerId, OperatingSystem_t operatingSystem)
 		player->sendContainer(it.first, container, container->hasParent(), it.second.index);
 	}
 	player->lastIP = player->getIP();
+	logIPv6Address();
 	player->lastLoginSaved = std::max<time_t>(time(nullptr), player->lastLoginSaved + 1);
 	acceptPackets = true;
+}
+
+void ProtocolGame::logIPv6Address() const
+{
+	// An IPv6 client is kept under a key in 240.0.0.0/4 (lastip, IP bans,
+	// /info); this line ties the key to the real address
+	const auto connection = getConnection();
+	if (!connection || !player) {
+		return;
+	}
+
+	const std::string address = connection->getForwardedIPv6();
+	if (!address.empty()) {
+		std::cout << player->getName() << " connects from " << address << " (kept as " << convertIPToString(player->lastIP) << ")." << std::endl;
+	}
 }
 
 void ProtocolGame::logout(bool displayEffect, bool forced)

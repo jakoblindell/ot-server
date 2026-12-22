@@ -23,7 +23,17 @@ function onSay(player, words, param)
 		player:sendTextMessage(MESSAGE_STATUS_CONSOLE_BLUE, "Speed: " .. target:getSpeed())
 		player:sendTextMessage(MESSAGE_STATUS_CONSOLE_BLUE, "Position: " .. string.format("(%0.5d / %0.5d / %0.3d)", target:getPosition().x, target:getPosition().y, target:getPosition().z))
 	end
-	player:sendTextMessage(MESSAGE_STATUS_CONSOLE_BLUE, "IP: " .. Game.convertIpToString(targetIp))
+	if targetIp == 0 then
+		-- not connected
+		player:sendTextMessage(MESSAGE_STATUS_CONSOLE_BLUE, "IP: unknown")
+		return false
+	end
+	if targetIp % 256 >= 240 then
+		-- an IPv6 client's network (240.0.0.0/4 key, see Connection::addressKey)
+		player:sendTextMessage(MESSAGE_STATUS_CONSOLE_BLUE, "IP: " .. Game.convertIpToString(targetIp) .. " (IPv6 network; the server log has the address)")
+	else
+		player:sendTextMessage(MESSAGE_STATUS_CONSOLE_BLUE, "IP: " .. Game.convertIpToString(targetIp))
+	end
 
 	local players = {}
 	for _, targetPlayer in ipairs(Game.getPlayers()) do
