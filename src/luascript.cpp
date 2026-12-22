@@ -2380,6 +2380,7 @@ void LuaScriptInterface::registerFunctions()
 
 	registerMethod("MonsterType", "getVoices", LuaScriptInterface::luaMonsterTypeGetVoices);
 	registerMethod("MonsterType", "getLoot", LuaScriptInterface::luaMonsterTypeGetLoot);
+	registerMethod("MonsterType", "testLoot", LuaScriptInterface::luaMonsterTypeTestLoot);
 	registerMethod("MonsterType", "getCreatureEvents", LuaScriptInterface::luaMonsterTypeGetCreatureEvents);
 
 	registerMethod("MonsterType", "getSummonList", LuaScriptInterface::luaMonsterTypeGetSummonList);
@@ -11588,6 +11589,30 @@ int LuaScriptInterface::luaMonsterTypeGetLoot(lua_State* L)
 		}
 	};
 	parseLoot(monsterType->info.lootItems);
+	return 1;
+}
+
+int LuaScriptInterface::luaMonsterTypeTestLoot(lua_State* L)
+{
+	// monsterType:testLoot(kills)
+	// Rolls the loot of that many kills: a list of {itemId, drops, total}
+	MonsterType* monsterType = getUserdata<MonsterType>(L, 1);
+	if (!monsterType) {
+		lua_pushnil(L);
+		return 1;
+	}
+
+	const auto loot = monsterType->testLoot(getNumber<uint32_t>(L, 2));
+	lua_createtable(L, loot.size(), 0);
+
+	int index = 0;
+	for (const auto& it : loot) {
+		lua_createtable(L, 0, 3);
+		setField(L, "itemId", it.first);
+		setField(L, "drops", it.second.drops);
+		setField(L, "total", it.second.total);
+		lua_rawseti(L, -2, ++index);
+	}
 	return 1;
 }
 

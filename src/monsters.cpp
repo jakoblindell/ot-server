@@ -190,6 +190,41 @@ bool MonsterType::createLootContainer(Container* parent, const LootBlock& lootbl
 	return !parent->empty();
 }
 
+static void countLoot(const Item* item, std::map<uint16_t, uint64_t>& counts)
+{
+	counts[item->getID()] += item->isStackable() ? item->getItemCount() : 1;
+	if (const Container* container = item->getContainer()) {
+		for (const Item* inside : container->getItemList()) {
+			countLoot(inside, counts);
+		}
+	}
+}
+
+std::map<uint16_t, LootCount> MonsterType::testLoot(uint32_t kills)
+{
+	std::map<uint16_t, LootCount> result;
+	for (uint32_t kill = 0; kill < kills; ++kill) {
+		std::map<uint16_t, uint64_t> counts;
+		for (const LootBlock& lootBlock : info.lootItems) {
+			for (Item* item : createLootItem(lootBlock)) {
+				// (as in createLoot: a container that stays empty is not dropped)
+				Container* container = item->getContainer();
+				if (!container || createLootContainer(container, lootBlock)) {
+					countLoot(item, counts);
+				}
+				item->decrementReferenceCounter();
+			}
+		}
+
+		for (const auto& it : counts) {
+			LootCount& lootCount = result[it.first];
+			++lootCount.drops;
+			lootCount.total += it.second;
+		}
+	}
+	return result;
+}
+
 bool Monsters::loadFromXml(bool reloading /*= false*/)
 {
 	pugi::xml_document doc;

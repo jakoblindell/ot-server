@@ -86,6 +86,11 @@ struct voiceBlock_t {
 	bool yellText;
 };
 
+struct LootCount {
+	uint32_t drops = 0; // kills that dropped the item
+	uint64_t total = 0; // how many in all
+};
+
 class MonsterType
 {
 	struct MonsterInfo {
@@ -163,6 +168,10 @@ class MonsterType
 		void createLoot(Container* corpse);
 		bool createLootContainer(Container* parent, const LootBlock& lootblock);
 		std::vector<Item*> createLootItem(const LootBlock& lootBlock);
+
+		// Rolls the loot of that many kills without placing anything (item id
+		// to count)
+		std::map<uint16_t, LootCount> testLoot(uint32_t kills);
 };
 
 class Monsters
