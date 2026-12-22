@@ -337,7 +337,8 @@
 .admin td {
 	padding: 9px 12px;
 	border-bottom: 1px solid var(--a-line-soft);
-	vertical-align: middle;
+	/* the first lines level, also with the text of buttons */
+	vertical-align: baseline;
 }
 
 /* In line with the panel's title */
