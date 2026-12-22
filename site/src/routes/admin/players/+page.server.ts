@@ -1,6 +1,8 @@
 import { fail } from '@sveltejs/kit';
 import { commandResult, sendCommand } from '$lib/server/commands';
-import { query, queryOne, execute } from '$lib/server/db';
+import { DELETION_DAYS } from '$lib/server/accounts';
+import { characterActions } from '$lib/server/characteradmin';
+import { query, queryOne } from '$lib/server/db';
 import { towns, vocationBadge, vocationName } from '$lib/server/game';
 import { addNote, banAccount, banIp, ipToNumber, namelock, numberToIp, staffCharacterId } from '$lib/server/moderation';
 import { audit, can, requireStaff } from '$lib/server/staff';
@@ -14,13 +16,14 @@ type Row = {
 	lastip: number;
 	account_id: number;
 	account: string;
+	deletion: number;
 	online: number;
 	banned: number;
 	namelocked: number;
 	notes: number;
 };
 
-const LIST_COLUMNS = `p.id, p.name, p.level, p.vocation, p.lastip, p.account_id, a.name AS account,
+const LIST_COLUMNS = `p.id, p.name, p.level, p.vocation, p.lastip, p.account_id, a.name AS account, p.deletion,
 	(o.player_id IS NOT NULL) AS online,
 	EXISTS (SELECT 1 FROM account_bans b WHERE b.account_id = a.id AND (b.expires_at = 0 OR b.expires_at > UNIX_TIMESTAMP())) AS banned,
 	EXISTS (SELECT 1 FROM player_namelocks n WHERE n.player_id = p.id) AS namelocked,
@@ -46,6 +49,7 @@ export const load: PageServerLoad = async (event) => {
 	}
 	if (filter === 'online') conditions.push('o.player_id IS NOT NULL');
 	if (filter === 'banned') conditions.push('EXISTS (SELECT 1 FROM account_bans b WHERE b.account_id = a.id)');
+	if (filter === 'deleted') conditions.push('p.deletion > 0');
 	if (filter === 'flagged') conditions.push('EXISTS (SELECT 1 FROM site_notes s WHERE s.account_id = a.id)');
 	const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
 
@@ -62,6 +66,7 @@ export const load: PageServerLoad = async (event) => {
 	return {
 		q,
 		filter,
+		deletionDays: DELETION_DAYS,
 		totals,
 		rows: rows.map((row) => ({
 			name: row.name,
@@ -70,6 +75,7 @@ export const load: PageServerLoad = async (event) => {
 			account: row.account,
 			ip: numberToIp(Number(row.lastip)),
 			online: !!row.online,
+			deletesAt: row.deletion * 1000,
 			banned: !!row.banned,
 			namelocked: !!row.namelocked,
 			notes: Number(row.notes)
@@ -96,9 +102,11 @@ async function details(name: string) {
 		email: string;
 		type: number;
 		creation: number;
+		deletion: number;
+		deleted: number;
 		online: number;
 	}>(
-		`SELECT p.id, p.name, p.level, p.vocation, p.town_id, p.posx, p.posy, p.posz, p.lastip, p.lastlogin, p.group_id,
+		`SELECT p.id, p.name, p.level, p.vocation, p.town_id, p.posx, p.posy, p.posz, p.lastip, p.lastlogin, p.group_id, p.deletion, p.deleted,
 			a.id AS account_id, a.name AS account, a.email, a.type, a.creation, (o.player_id IS NOT NULL) AS online
 		 FROM players p JOIN accounts a ON a.id = p.account_id LEFT JOIN players_online o ON o.player_id = p.id WHERE p.name = :name`,
 		{ name }
@@ -134,6 +142,8 @@ async function details(name: string) {
 		town: towns[player.town_id] ?? '–',
 		position: `${player.posx}, ${player.posy}, ${player.posz}`,
 		online: !!player.online,
+		deletesAt: player.deletion * 1000,
+		deletedByStaff: !!player.deleted,
 		staff: player.group_id > 1 || player.type > 1,
 		ip: numberToIp(Number(player.lastip)),
 		lastLogin: player.lastlogin * 1000,
@@ -167,6 +177,7 @@ function reason(form: FormData) {
 }
 
 export const actions: Actions = {
+	...characterActions,
 	message: async (event) => {
 		await requireStaff(event, 'players');
 		const form = await event.request.formData();
@@ -214,10 +225,10 @@ export const actions: Actions = {
 		if (!why) return fail(400, { error: 'Give a reason; the player sees it.' });
 		if (player.group_id > 1 || player.type > 1) return fail(400, { error: 'Staff accounts cannot be punished here.' });
 		if (![1, 7, 30, 0].includes(days)) return fail(400, { error: 'Pick a duration.' });
-		const hard = days === 0 || kind === 'ipban' || kind === 'delete';
-		if (hard && !can(staff, 'punishHard')) return fail(403, { error: 'Only gods can give permanent bans, IP bans or delete characters.' });
+		const hard = days === 0 || kind === 'ipban';
+		if (hard && !can(staff, 'punishHard')) return fail(403, { error: 'Only gods can give permanent bans or IP bans.' });
 		const by = await staffCharacterId(staff.id);
-		if (!by && kind !== 'mute' && kind !== 'delete') return fail(400, { error: 'Your account needs a character to sign punishments with.' });
+		if (!by && kind !== 'mute') return fail(400, { error: 'Your account needs a character to sign punishments with.' });
 		const length = days ? `${days} day${days === 1 ? '' : 's'}` : 'permanent';
 		const audited = (action: string, text: string) => audit(event, action, text, { accountId: player.account_id, player: player.name });
 
@@ -250,12 +261,6 @@ export const actions: Actions = {
 				await banIp(player.lastip, why, days, by!);
 				await audited('punish.ipban', `IP-banned ${numberToIp(player.lastip)} (${player.name}), ${length}: ${why}`);
 				return { message: `Address ${numberToIp(player.lastip)} banned (${length}).` };
-			}
-			case 'delete': {
-				await sendCommand('kick', staff.name, { target: player.name });
-				await execute('UPDATE players SET deletion = UNIX_TIMESTAMP() WHERE id = :id', { id: player.id });
-				await audited('punish.delete', `Deleted ${player.name}: ${why}`);
-				return { message: `${player.name} will be deleted within the hour.` };
 			}
 			default:
 				return fail(400, { error: 'Pick a punishment.' });

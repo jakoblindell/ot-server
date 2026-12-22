@@ -8,8 +8,8 @@ import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const account = locals.account!;
-	const characters = await query<{ name: string; level: number; vocation: number; online: number; deletion: number; namelocked: number }>(
-		`SELECT p.name, p.level, p.vocation, p.deletion, (o.player_id IS NOT NULL) AS online,
+	const characters = await query<{ name: string; level: number; vocation: number; online: number; deletion: number; deleted: number; namelocked: number }>(
+		`SELECT p.name, p.level, p.vocation, p.deletion, p.deleted, (o.player_id IS NOT NULL) AS online,
 			EXISTS (SELECT 1 FROM player_namelocks n WHERE n.player_id = p.id) AS namelocked
 		 FROM players p LEFT JOIN players_online o ON o.player_id = p.id
 		 WHERE p.account_id = :id ORDER BY p.name`,
@@ -30,7 +30,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			badge: vocationBadge(character.vocation),
 			online: !!character.online,
 			namelocked: !!character.namelocked,
-			deletesAt: character.deletion ? character.deletion * 1000 : 0
+			deletesAt: character.deletion ? character.deletion * 1000 : 0,
+			deletedByStaff: !!character.deleted
 		})),
 		logins: logins.map((login) => ({ at: login.created_at.getTime(), ip: login.ip, success: !!login.success })),
 		hasRecoveryKey: !!site?.recovery_key_created,
@@ -54,7 +55,7 @@ export const actions: Actions = {
 		if (!(await scheduleDeletion(locals.account!.id, name))) {
 			return fail(400, { message: `${name} cannot be deleted right now (log out of the game first).` });
 		}
-		return { message: `${name} will be deleted in ${DELETION_DAYS} days. You can still cancel that.` };
+		return { message: `${name} is removed in ${DELETION_DAYS} days. Until then you can still play it, or keep it after all.` };
 	},
 	verify: async ({ locals }) => {
 		const account = locals.account!;
@@ -105,7 +106,7 @@ export const actions: Actions = {
 	},
 	cancelDeletion: async ({ locals, request }) => {
 		const name = String((await request.formData()).get('name') ?? '');
-		await cancelDeletion(locals.account!.id, name);
+		if (!(await cancelDeletion(locals.account!.id, name))) return fail(400, { message: `${name} was deleted by staff. Only they can restore it.` });
 		return { message: `${name} will not be deleted.` };
 	}
 };

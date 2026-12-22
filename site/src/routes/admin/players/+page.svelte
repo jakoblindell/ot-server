@@ -1,9 +1,12 @@
 <script lang="ts">
 	import { cardLabels } from '$lib/cardlabels';
+	import CharacterActions from '../CharacterActions.svelte';
 	let { data, form } = $props();
 
 	const dateTime = (at: number) =>
 		new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+	const day = (at: number) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+	const shortDay = (at: number) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 	const link = (player: string) => {
 		const params = new URLSearchParams();
 		if (data.q) params.set('q', data.q);
@@ -15,7 +18,8 @@
 		{ id: 'all', label: 'All players' },
 		{ id: 'online', label: 'Online' },
 		{ id: 'flagged', label: 'With notes' },
-		{ id: 'banned', label: 'Banned' }
+		{ id: 'banned', label: 'Banned' },
+		{ id: 'deleted', label: 'Being deleted' }
 	];
 	const s = $derived(data.selected);
 </script>
@@ -49,17 +53,18 @@
 	<section class="panel list">
 		<div class="scroll">
 			<table class="cards" use:cardLabels>
-				<thead><tr><th>Character</th><th>Account</th><th>Level</th><th>Last IP</th><th>Status</th></tr></thead>
+				<thead><tr><th>Character</th><th>Account</th><th>Level</th>{#if !s}<th>Last IP</th>{/if}<th>Status</th></tr></thead>
 				<tbody>
 					{#each data.rows as row (row.name)}
 						<tr class:selected={s?.name === row.name}>
-							<td><span class="pill">{row.vocation.short}</span> <a href={link(row.name)}>{row.name}</a></td>
+							<td class="name"><span class="pill">{row.vocation.short}</span> <a href={link(row.name)}>{row.name}</a></td>
 							<td class="mono">{row.account}</td>
 							<td class="mono">{row.level}</td>
-							<td class="mono">{row.ip || '–'}</td>
+							{#if !s}<td class="mono">{row.ip || '–'}</td>{/if}
 							<td>
 								{#if row.online}<span class="pill ok">Online</span>{:else}<span class="muted">Offline</span>{/if}
 								{#if row.banned}<span class="pill bad">Banned</span>{/if}
+								{#if row.deletesAt}<span class="pill bad">Removed {shortDay(row.deletesAt)}</span>{/if}
 								{#if row.namelocked}<span class="pill warn">Namelock</span>{/if}
 								{#if row.notes}<span class="pill warn">{row.notes} note{row.notes === 1 ? '' : 's'}</span>{/if}
 							</td>
@@ -84,6 +89,11 @@
 			</div>
 			<div class="panel-body stack-gap">
 				{#if s.ban}<p class="flash error">Account banned {s.ban.until ? `until ${dateTime(s.ban.until)}` : 'permanently'}: {s.ban.reason}</p>{/if}
+				{#if s.deletesAt}
+					<p class="flash error">
+						{s.deletedByStaff ? "Deleted by staff: it can't log in." : 'Deleted by the player, who can still play it.'} It is removed on {day(s.deletesAt)}.
+					</p>
+				{/if}
 				{#if s.namelocked}<p class="flash error">Namelocked: the owner must choose a new name on the website.</p>{/if}
 				<dl class="facts">
 					<dt>Account</dt>
@@ -127,6 +137,22 @@
 					</form>
 				</div>
 
+				{#if data.staff.can.punishHard}
+					<div>
+						<h3 class="mono small muted">NAME AND DELETION</h3>
+						{#key s.name}
+							<CharacterActions
+								name={s.name}
+								online={s.online}
+								deletesAt={s.deletesAt}
+								deletedByStaff={s.deletedByStaff}
+								days={data.deletionDays}
+								query="&player={encodeURIComponent(s.name)}"
+							/>
+						{/key}
+					</div>
+				{/if}
+
 				{#if data.staff.can.punish && !s.staff}
 					<form
 						method="POST"
@@ -147,7 +173,6 @@
 									<option value="namelock">Namelock</option>
 									{#if data.staff.can.punishHard}
 										<option value="ipban">Ban IP address</option>
-										<option value="delete">Delete character</option>
 									{/if}
 								</select>
 							</label>
@@ -187,6 +212,10 @@
 </div>
 
 <style>
+	.name {
+		white-space: nowrap;
+	}
+
 	.grow {
 		flex: 1 1 260px;
 	}

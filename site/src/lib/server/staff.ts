@@ -13,7 +13,7 @@ export const GOD = 5;
 export type Permission =
 	| 'players' // look up players and accounts, message, kick, teleport, notes
 	| 'punish' // mute, ban (up to 30 days), namelock
-	| 'punishHard' // permanent bans, IP bans, deleting characters
+	| 'punishHard' // permanent bans, IP bans, renaming and deleting characters
 	| 'news'
 	| 'server' // broadcast, save, clean, reload, restart
 	| 'staff' // change account types

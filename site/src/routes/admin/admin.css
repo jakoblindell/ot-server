@@ -337,7 +337,27 @@
 .admin td {
 	padding: 9px 12px;
 	border-bottom: 1px solid var(--a-line-soft);
-	vertical-align: top;
+	/* the first lines level, also with the text of buttons */
+	vertical-align: baseline;
+}
+
+/* In line with the panel's title */
+.admin .panel tr > :first-child {
+	padding-left: 16px;
+}
+
+.admin .panel tr > :last-child {
+	padding-right: 16px;
+}
+
+@media (max-width: 600px) {
+	.admin .panel table.cards tr {
+		padding: 10px 16px;
+	}
+
+	.admin .panel table.cards td {
+		padding: 0;
+	}
 }
 
 .admin tr:last-child td {
