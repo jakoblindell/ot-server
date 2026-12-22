@@ -90,6 +90,7 @@ bool ConfigManager::load()
 	boolean[FAKE_PLAYERS_ENABLED] = getGlobalBoolean(L, "fakePlayersEnabled", false);
 	boolean[TRUST_FORWARDED_FOR] = getGlobalBoolean(L, "trustForwardedFor", false);
 	boolean[WEB_CLIENT_ONLY] = getGlobalBoolean(L, "webClientOnly", false);
+	boolean[EXPERIENCE_STAGES] = getGlobalBoolean(L, "experienceStages", true);
 
 	string[DEFAULT_PRIORITY] = getGlobalString(L, "defaultPriority", "high");
 	string[SERVER_NAME] = getGlobalString(L, "serverName", "");

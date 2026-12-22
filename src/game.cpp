@@ -4220,9 +4220,14 @@ void Game::loadPlayersRecord()
 	}
 }
 
+bool Game::hasExperienceStages() const
+{
+	return stagesEnabled && g_config.getBoolean(ConfigManager::EXPERIENCE_STAGES);
+}
+
 uint64_t Game::getExperienceStage(uint32_t level)
 {
-	if (!stagesEnabled) {
+	if (!hasExperienceStages()) {
 		return g_config.getNumber(ConfigManager::RATE_EXPERIENCE);
 	}
 

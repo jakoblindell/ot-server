@@ -55,6 +55,7 @@ class ConfigManager
 			FAKE_PLAYERS_ENABLED,
 			TRUST_FORWARDED_FOR,
 			WEB_CLIENT_ONLY,
+			EXPERIENCE_STAGES,
 			RSA_REQUIRE_OWN_KEY,
 			LAST_BOOLEAN_CONFIG /* this must be the last one */
 		};

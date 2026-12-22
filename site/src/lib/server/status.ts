@@ -11,7 +11,8 @@ export type ServerStatus = {
 	playersPeak: number;
 	uptimeSeconds: number;
 	clientVersion: string;
-	rates: { experience: number; skill: number; loot: number; magic: number };
+	/** stages: the experience rate depends on the level, and `experience` does not apply */
+	rates: { stages: boolean; experience: number; skill: number; loot: number; magic: number };
 };
 
 const CACHE_MS = 30_000;
@@ -25,7 +26,7 @@ const offline: ServerStatus = {
 	playersPeak: 0,
 	uptimeSeconds: 0,
 	clientVersion: '',
-	rates: { experience: 0, skill: 0, loot: 0, magic: 0 }
+	rates: { stages: true, experience: 0, skill: 0, loot: 0, magic: 0 }
 };
 
 export async function getServerStatus(): Promise<ServerStatus> {
@@ -64,6 +65,7 @@ function requestStatus(): Promise<ServerStatus> {
 				uptimeSeconds: Number(attribute(xml, 'serverinfo', 'uptime')) || 0,
 				clientVersion: attribute(xml, 'serverinfo', 'client'),
 				rates: {
+					stages: attribute(xml, 'rates', 'stages') !== 'no',
 					experience: Number(attribute(xml, 'rates', 'experience')) || 0,
 					skill: Number(attribute(xml, 'rates', 'skill')) || 0,
 					loot: Number(attribute(xml, 'rates', 'loot')) || 0,
