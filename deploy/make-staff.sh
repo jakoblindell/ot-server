@@ -67,7 +67,15 @@ if [ -n "$prefix" ]; then
 			name=$(echo "SELECT name FROM players WHERE account_id = $id AND deletion = 0
 				AND name NOT LIKE 'GM %' AND name NOT LIKE 'God %' ORDER BY group_id DESC, level DESC, id LIMIT 1;" | sql)
 		fi
-		name=${name#"$prefix "}
+		# Without a "GM" or "God" of its own, however it is written
+		while :; do
+			case $name in
+				[Gg][Mm]\ *) name=${name#???} ;;
+				[Gg][Oo][Dd]\ *) name=${name#????} ;;
+				[Gg][Mm]|[Gg][Oo][Dd]) name='' ;;
+				*) break ;;
+			esac
+		done
 		case $name in
 			'') echo "the account has no character to name it after; give a name: $0 $account $2 \"Character Name\"" >&2; exit 1 ;;
 			*[!A-Za-z\ ]*|' '*|*' '|*'  '*) echo "the character name may only contain letters and single spaces" >&2; exit 1 ;;
@@ -80,6 +88,14 @@ if [ -n "$prefix" ]; then
 		if [ -n "$(echo "SELECT id FROM players WHERE name = '$create';" | sql)" ]; then
 			echo "the name $create is taken; give another: $0 $account $2 \"Character Name\"" >&2
 			exit 1
+		fi
+		if [ -t 0 ]; then
+			printf 'Name will be %s. OK? [y/N] ' "$create"
+			read -r answer
+			case $answer in
+				[Yy]*) ;;
+				*) echo "Nothing changed."; exit 1 ;;
+			esac
 		fi
 	fi
 fi
