@@ -873,15 +873,22 @@ void Game::playerMoveItemByPlayerID(uint32_t playerId, const Position& fromPos, 
 void Game::playerMoveItem(Player* player, const Position& fromPos,
                           uint16_t spriteId, uint8_t fromStackPos, const Position& toPos, uint8_t count, Item* item, Cylinder* toCylinder)
 {
-	if (!player->canDoAction()) {
-		uint32_t delay = player->getNextActionTime();
-		SchedulerTask* task = createSchedulerTask(delay, std::bind(&Game::playerMoveItemByPlayerID, this,
-		                      player->getID(), fromPos, spriteId, fromStackPos, toPos, count));
-		player->setNextActionTask(task);
-		return;
-	}
+	// Moves into a bag happen at once, also right after using something (the
+	// wait between actions is for uses). Only one action can wait at a time,
+	// so of several items looted from a corpse just opened, only the last
+	// one would arrive.
+	const bool intoBag = toPos.x == 0xFFFF && ((toPos.y & 0x40) != 0 || toPos.y == CONST_SLOT_BACKPACK);
+	if (!intoBag) {
+		if (!player->canDoAction()) {
+			uint32_t delay = player->getNextActionTime();
+			SchedulerTask* task = createSchedulerTask(delay, std::bind(&Game::playerMoveItemByPlayerID, this,
+			                      player->getID(), fromPos, spriteId, fromStackPos, toPos, count));
+			player->setNextActionTask(task);
+			return;
+		}
 
-	player->setNextActionTask(nullptr);
+		player->setNextActionTask(nullptr);
+	}
 
 	if (item == nullptr) {
 		uint8_t fromIndex = 0;
