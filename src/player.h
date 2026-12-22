@@ -837,6 +837,12 @@ class Player final : public Creature, public Cylinder
 			}
 		}
 		void sendClosePrivate(uint16_t channelId);
+		// Whether food is left (food.lua: the regeneration condition)
+		void sendHungry() const {
+			if (client) {
+				client->sendHungry(!getCondition(CONDITION_REGENERATION, CONDITIONID_DEFAULT));
+			}
+		}
 		void sendIcons() const {
 			if (client) {
 				client->sendIcons(getClientIcons());

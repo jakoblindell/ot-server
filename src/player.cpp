@@ -3140,6 +3140,9 @@ void Player::onAddCondition(ConditionType_t type)
 {
 	Creature::onAddCondition(type);
 	sendIcons();
+	if (type == CONDITION_REGENERATION) {
+		sendHungry();
+	}
 }
 
 void Player::onAddCombatCondition(ConditionType_t type)
@@ -3181,6 +3184,9 @@ void Player::onEndCondition(ConditionType_t type)
 	}
 
 	sendIcons();
+	if (type == CONDITION_REGENERATION) {
+		sendHungry();
+	}
 }
 
 void Player::onCombatRemoveCondition(Condition* condition)
