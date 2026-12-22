@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { cardLabels } from '$lib/cardlabels';
 	import { staffBaseName, staffPrefix } from '$lib/staffname';
+	import CharacterActions from '../CharacterActions.svelte';
 	let { data, form } = $props();
+	const day = (at: number) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 	let type = $state('4');
 	let character = $state('');
 	const prefix = $derived(staffPrefix(Number(type)));
@@ -46,24 +48,15 @@
 	<div class="panel-head"><h2>Staff characters</h2></div>
 	<div class="scroll">
 		<table class="cards" use:cardLabels>
-			<thead><tr><th>Character</th><th>Account</th><th>Powers</th><th></th></tr></thead>
+			<thead><tr><th>Character</th><th>Account</th><th>Powers</th><th>Actions</th></tr></thead>
 			<tbody>
 				{#each data.characters as staff (staff.name)}
 					<tr>
-						<td>{staff.name}{#if staff.online}&nbsp;<span class="pill ok">online</span>{/if}</td>
+						<td>{staff.name}{#if staff.online}&nbsp;<span class="pill ok">online</span>{/if}{#if staff.deletesAt}&nbsp;<span class="pill bad">removed on {day(staff.deletesAt)}</span>{/if}</td>
 						<td class="mono">{staff.account}</td>
-						<td>{staff.group_id >= 3 ? 'God' : staff.group_id === 2 ? 'Gamemaster' : 'none'}</td>
+						<td>{staff.group >= 3 ? 'God' : staff.group === 2 ? 'Gamemaster' : 'none'}</td>
 						<td>
-							<form
-								method="POST"
-								action="?/deleteCharacter"
-								onsubmit={(event) => {
-									if (!confirm(`Delete ${staff.name}? This cannot be undone.`)) event.preventDefault();
-								}}
-							>
-								<input type="hidden" name="character" value={staff.name} />
-								<button class="btn" type="submit" disabled={staff.online} title={staff.online ? 'Log out or kick the character first' : undefined}>Delete</button>
-							</form>
+							<CharacterActions {...staff} days={data.deletionDays} />
 						</td>
 					</tr>
 				{:else}

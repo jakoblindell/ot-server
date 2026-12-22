@@ -80,7 +80,7 @@ export const vocationFilters = [
 	{ id: 'none', label: 'No vocation', ids: [0] }
 ];
 
-/** Characters that show up in public lists: players, not staff */
-export const PUBLIC_PLAYER = 'p.group_id = 1 AND p.deletion = 0';
+/** Characters that show up in public lists: players, not staff, nor deleted by staff (those cannot be played) */
+export const PUBLIC_PLAYER = 'p.group_id = 1 AND p.deleted = 0';
 /** Characters ranked in highscores: also not the server's fake players */
 export const RANKED_PLAYER = PUBLIC_PLAYER + ' AND p.fake_player = 0';

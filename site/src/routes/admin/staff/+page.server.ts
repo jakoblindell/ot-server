@@ -1,8 +1,10 @@
 import { fail } from '@sveltejs/kit';
+import { DELETION_DAYS } from '$lib/server/accounts';
+import { characterActions } from '$lib/server/characteradmin';
 import { query, queryOne } from '$lib/server/db';
 import { accountTypes } from '$lib/server/game';
 import { audit, requireStaff } from '$lib/server/staff';
-import { deleteStaffCharacter, setStaffRole, staffCharacters } from '$lib/server/staffcharacters';
+import { setStaffRole, staffCharacters } from '$lib/server/staffcharacters';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
@@ -13,8 +15,15 @@ export const load: PageServerLoad = async (event) => {
 			(SELECT s.totp_enabled_at IS NOT NULL FROM site_accounts s WHERE s.account_id = a.id) AS totp
 		 FROM accounts a WHERE a.type > 1 ORDER BY a.type DESC, a.name`
 	);
-	const characters = (await staffCharacters()).map((character) => ({ ...character, online: !!character.online }));
-	return { characters, members: staff.map((member) => ({ ...member, totp: !!member.totp, role: accountTypes[member.type] ?? String(member.type) })), types: accountTypes };
+	const characters = (await staffCharacters()).map((character) => ({
+		name: character.name,
+		account: character.account,
+		group: character.group_id,
+		online: !!character.online,
+		deletesAt: character.deletion * 1000,
+		deletedByStaff: !!character.deleted
+	}));
+	return { characters, deletionDays: DELETION_DAYS, members: staff.map((member) => ({ ...member, totp: !!member.totp, role: accountTypes[member.type] ?? String(member.type) })), types: accountTypes };
 };
 
 export const actions: Actions = {
@@ -38,12 +47,5 @@ export const actions: Actions = {
 		}
 		return { message: notes.join(' ') };
 	},
-	deleteCharacter: async (event) => {
-		await requireStaff(event, 'staff');
-		const form = await event.request.formData();
-		const result = await deleteStaffCharacter(String(form.get('character') ?? ''));
-		if ('error' in result) return fail(400, { error: result.error });
-		await audit(event, 'staff.character.delete', `Deleted the staff character ${result.deleted}`, { accountId: result.accountId, player: result.deleted });
-		return { message: `Deleted ${result.deleted}.` };
-	}
+	...characterActions
 };

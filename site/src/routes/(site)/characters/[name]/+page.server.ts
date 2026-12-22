@@ -29,6 +29,7 @@ type CharacterRow = {
 	skill_dist: number;
 	skill_shielding: number;
 	skill_fishing: number;
+	deletion: number;
 	premdays: number;
 	lastday: number;
 	online: number;
@@ -44,7 +45,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		 LEFT JOIN players_online o ON o.player_id = p.id
 		 LEFT JOIN znote_players z ON z.player_id = p.id
 		 LEFT JOIN site_accounts s ON s.account_id = p.account_id
-		 WHERE p.name = :name AND p.deletion = 0`,
+		 WHERE p.name = :name AND p.deleted = 0`,
 		{ name: params.name }
 	);
 	if (!character) error(404, 'No character with that name');
@@ -63,7 +64,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			? query<{ name: string; level: number; vocation: number; online: number }>(
 					`SELECT p.name, p.level, p.vocation, (o.player_id IS NOT NULL) AS online FROM players p
 					 LEFT JOIN players_online o ON o.player_id = p.id
-					 WHERE p.account_id = :account AND p.id <> :id AND p.deletion = 0 ORDER BY p.name`,
+					 WHERE p.account_id = :account AND p.id <> :id AND p.deleted = 0 ORDER BY p.name`,
 					{ account: character.account_id, id: character.id }
 				)
 			: Promise.resolve([]),
@@ -101,6 +102,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 				...(staff ? [{ label: 'Position', value: character.group_id === 3 ? 'God' : 'Gamemaster' }] : []),
 				character.lastlogin ? { label: 'Last login', date: character.lastlogin * 1000 } : { label: 'Last login', value: 'Never' },
 				...(character.created ? [{ label: 'Created', date: character.created * 1000 }] : []),
+				...(character.deletion ? [{ label: 'Will be deleted', date: character.deletion * 1000 }] : []),
 				{ label: 'Account', value: premium ? 'Premium account' : 'Free account' }
 			],
 			skills: [

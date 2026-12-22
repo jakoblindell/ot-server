@@ -1,7 +1,7 @@
 import type { ResultSetHeader } from 'mysql2/promise';
 import { transaction } from './accounts';
 import { query, type Row } from './db';
-import { staffBaseName, staffPrefix } from '$lib/staffname';
+import { staffBaseName, staffBaseNameError, staffPrefix } from '$lib/staffname';
 
 // An account's role and its staff character. Only the "GM ..." or "God ..."
 // character has powers in the game; all others on the account are normal
@@ -49,9 +49,8 @@ export async function setStaffRole(accountId: number, type: number, name = ''): 
 				}
 				base = staffBaseName(base);
 				if (!base) return { error: 'The account has no character to name the staff character after. Give a name.' };
-				if (!/^[A-Za-z]+( [A-Za-z]+)*$/.test(base) || base.length > 20) {
-					return { error: 'The staff character\'s name may have at most 20 letters, with single spaces. Give another.' };
-				}
+				const error = staffBaseNameError(base);
+				if (error) return { error };
 				created = `${prefix} ${base}`;
 				if ((await names('SELECT name FROM players WHERE name = ?', [created])).length) {
 					return { error: `The name ${created} is taken. Give another.` };
@@ -85,27 +84,9 @@ export async function setStaffRole(accountId: number, type: number, name = ''): 
 
 /** The characters named like staff, whoever's they are */
 export async function staffCharacters() {
-	return query<{ name: string; account: string; group_id: number; online: number }>(
-		`SELECT p.name, a.name AS account, p.group_id, (o.player_id IS NOT NULL) AS online
+	return query<{ name: string; account: string; group_id: number; online: number; deletion: number; deleted: number }>(
+		`SELECT p.name, a.name AS account, p.group_id, p.deletion, p.deleted, (o.player_id IS NOT NULL) AS online
 		 FROM players p JOIN accounts a ON a.id = p.account_id LEFT JOIN players_online o ON o.player_id = p.id
-		 WHERE (p.name LIKE 'GM %' OR p.name LIKE 'God %') AND p.deletion = 0 ORDER BY p.group_id DESC, p.name`
+		 WHERE p.name LIKE 'GM %' OR p.name LIKE 'God %' ORDER BY p.group_id DESC, p.name`
 	);
-}
-
-/** Deletes a staff character at once, so its name is free again */
-export async function deleteStaffCharacter(name: string): Promise<{ error: string } | { deleted: string; accountId: number }> {
-	return transaction(async (connection) => {
-		const [rows] = await connection.query<Row[]>(
-			`SELECT p.id, p.name, p.account_id, (o.player_id IS NOT NULL) AS online FROM players p LEFT JOIN players_online o ON o.player_id = p.id
-			 WHERE p.name = ? AND (p.name LIKE 'GM %' OR p.name LIKE 'God %') FOR UPDATE`,
-			[name]
-		);
-		const character = rows[0];
-		if (!character) return { error: 'No such staff character.' };
-		if (character.online) return { error: `Log out or kick ${character.name} first.` };
-		await connection.execute('DELETE FROM players WHERE id = ?', [character.id]);
-		// Znote's per-character row has no foreign key
-		await connection.execute('DELETE FROM znote_players WHERE player_id = ?', [character.id]);
-		return { deleted: String(character.name), accountId: Number(character.account_id) };
-	});
 }

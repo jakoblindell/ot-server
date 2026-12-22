@@ -39,16 +39,20 @@
 						<td class="more"><span class="badge pixel" style:background={character.badge.color}>{character.badge.short}</span> {character.vocation}</td>
 						<td class="pixel end">{character.level}</td>
 						<td class="more">
-							{#if character.namelocked}
+							{#if character.deletedByStaff}
+								<span class="deleting">Deleted by staff, removed on {day(character.deletesAt)}</span>
+							{:else if character.namelocked}
 								<span class="deleting">Needs a new name</span>
 							{:else if character.deletesAt}
-								<span class="deleting">Deleted on {day(character.deletesAt)}</span>
+								<span class="deleting">Removed on {day(character.deletesAt)}</span>
 							{:else}
 								<span class:online={character.online}>{character.online ? 'Online' : 'Offline'}</span>
 							{/if}
 						</td>
 						<td class="right more">
-							{#if character.namelocked}
+							{#if character.deletedByStaff}
+								<span class="more">–</span>
+							{:else if character.namelocked}
 								<form method="POST" action="?/rename" class="rename">
 									<input type="hidden" name="name" value={character.name} />
 									<input name="newName" required minlength="3" maxlength="20" placeholder="New name" aria-label="New name for {character.name}" />
@@ -64,7 +68,7 @@
 									method="POST"
 									action="?/delete"
 									onsubmit={(event) => {
-										if (!confirm(`Delete ${character.name}? It is removed after ${data.deletionDays} days; until then you can cancel.`))
+										if (!confirm(`Delete ${character.name}? It is removed in ${data.deletionDays} days. Until then you can still play it, or keep it after all.`))
 											event.preventDefault();
 									}}
 								>

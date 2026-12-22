@@ -119,6 +119,15 @@ uint32_t IOLoginData::authenticate(const std::string& accountName, const std::st
 	return accountId;
 }
 
+// Characters wait 30 days for their removal (players.deletion, by the website).
+// Players may still use the ones they deleted themselves; not the ones deleted
+// by staff (players.deleted), nor when the time is over.
+static bool isDeleted(const DBResult_ptr& result)
+{
+	int64_t deletion = result->getNumber<int64_t>("deletion");
+	return deletion != 0 && (result->getNumber<uint16_t>("deleted") != 0 || deletion <= time(nullptr));
+}
+
 bool IOLoginData::loadAccountWithCharacters(uint32_t accountId, Account& account)
 {
 	account = loadAccount(accountId);
@@ -127,11 +136,11 @@ bool IOLoginData::loadAccountWithCharacters(uint32_t accountId, Account& account
 	}
 
 	std::ostringstream query;
-	query << "SELECT `name`, `deletion` FROM `players` WHERE `account_id` = " << account.id;
+	query << "SELECT `name`, `deletion`, `deleted` FROM `players` WHERE `account_id` = " << account.id;
 	DBResult_ptr result = Database::getInstance()->storeQuery(query.str());
 	if (result) {
 		do {
-			if (result->getNumber<uint64_t>("deletion") == 0) {
+			if (!isDeleted(result)) {
 				account.characters.push_back(result->getString("name"));
 			}
 		} while (result->next());
@@ -144,9 +153,9 @@ bool IOLoginData::canUseCharacter(uint32_t accountId, std::string& characterName
 {
 	Database* db = Database::getInstance();
 	std::ostringstream query;
-	query << "SELECT `account_id`, `name`, `deletion` FROM `players` WHERE `name` = " << db->escapeString(characterName);
+	query << "SELECT `account_id`, `name`, `deletion`, `deleted` FROM `players` WHERE `name` = " << db->escapeString(characterName);
 	DBResult_ptr result = db->storeQuery(query.str());
-	if (!result || result->getNumber<uint32_t>("account_id") != accountId || result->getNumber<uint64_t>("deletion") != 0) {
+	if (!result || result->getNumber<uint32_t>("account_id") != accountId || isDeleted(result)) {
 		return false;
 	}
 	characterName = result->getString("name");
@@ -191,7 +200,7 @@ bool IOLoginData::preloadPlayer(Player* player, const std::string& name)
 	Database* db = Database::getInstance();
 
 	std::ostringstream query;
-	query << "SELECT `id`, `account_id`, `group_id`, `deletion`, (SELECT `type` FROM `accounts` WHERE `accounts`.`id` = `account_id`) AS `account_type`";
+	query << "SELECT `id`, `account_id`, `group_id`, `deletion`, `deleted`, (SELECT `type` FROM `accounts` WHERE `accounts`.`id` = `account_id`) AS `account_type`";
 	if (!g_config.getBoolean(ConfigManager::FREE_PREMIUM)) {
 		query << ", (SELECT `premdays` FROM `accounts` WHERE `accounts`.`id` = `account_id`) AS `premium_days`";
 	}
@@ -201,7 +210,7 @@ bool IOLoginData::preloadPlayer(Player* player, const std::string& name)
 		return false;
 	}
 
-	if (result->getNumber<uint64_t>("deletion") != 0) {
+	if (isDeleted(result)) {
 		return false;
 	}
 

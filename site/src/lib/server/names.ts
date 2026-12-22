@@ -52,11 +52,11 @@ export function characterNameFormatError(name: string): string | null {
 	return null;
 }
 
-/** All rules, including names in use, namelocked, or from the game's data */
-export async function characterNameError(name: string): Promise<string | null> {
+/** All rules, including names in use (but by `exceptId`), or from the game's data */
+export async function characterNameError(name: string, exceptId = 0): Promise<string | null> {
 	const formatError = characterNameFormatError(name);
 	if (formatError) return formatError;
 	if ((await reservedNames()).has(name.toLowerCase())) return 'That is the name of a creature, NPC or spell.';
-	if (await queryOne('SELECT id FROM players WHERE name = :name', { name })) return 'This name is already taken.';
+	if (await queryOne('SELECT id FROM players WHERE name = :name AND id <> :exceptId', { name, exceptId })) return 'This name is already taken.';
 	return null;
 }

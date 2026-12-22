@@ -11,7 +11,7 @@ const OUTFITS = { male: 128, female: 136 } as const;
 const OUTFIT_COLORS = { head: 78, body: 69, legs: 58, feet: 76 };
 export const MAX_CHARACTERS = 10;
 /** Days between asking to delete a character and its deletion */
-export const DELETION_DAYS = 7;
+export const DELETION_DAYS = 30;
 
 export type Sex = keyof typeof OUTFITS;
 
@@ -83,7 +83,11 @@ export async function characterCount(accountId: number) {
 	return row?.count ?? 0;
 }
 
-/** Marks a character for deletion in DELETION_DAYS days. It cannot log in meanwhile. */
+/**
+ * Marks a character for deletion in DELETION_DAYS days. The player can still
+ * log in with it meanwhile (src/iologindata.cpp); staff delete characters in
+ * characteradmin.ts.
+ */
 export async function scheduleDeletion(accountId: number, name: string) {
 	const result = await execute(
 		`UPDATE players SET deletion = UNIX_TIMESTAMP() + :seconds
@@ -94,8 +98,9 @@ export async function scheduleDeletion(accountId: number, name: string) {
 	return result.affectedRows === 1;
 }
 
+/** Not for characters deleted by staff */
 export async function cancelDeletion(accountId: number, name: string) {
-	const result = await execute('UPDATE players SET deletion = 0 WHERE account_id = :accountId AND name = :name', { accountId, name });
+	const result = await execute('UPDATE players SET deletion = 0 WHERE account_id = :accountId AND name = :name AND deleted = 0', { accountId, name });
 	return result.affectedRows === 1;
 }
 
