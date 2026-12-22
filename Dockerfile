@@ -16,6 +16,13 @@ COPY src ./src
 RUN cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
     && cmake --build build -j"$(nproc)"
 
+# The whole world as a minimap file (deploy/world-map.sh)
+FROM build AS world-map
+COPY tools/worldmap ./worldmap
+RUN g++ -std=c++17 -O2 worldmap/worldmap.cpp -lz -o worldmap/worldmap
+COPY data/world792/map.otbm data/items792/items.srv SabrehavenOTClient/data/things/792/Tibia.dat ./worldmap/
+RUN cd worldmap && ./worldmap map.otbm items.srv Tibia.dat world.otmm
+
 FROM ubuntu:24.04
 
 ENV DEBIAN_FRONTEND=noninteractive
@@ -43,7 +50,8 @@ RUN mkdir -p maps \
     && ln -s /srv/game-files/live/config.lua config.base.lua
 # deploy/config.lua layers environment settings on top of config.base.lua
 COPY deploy/config.lua ./config.lua
-COPY deploy/run-server.sh deploy/game-files.sh ./
+COPY --from=world-map /src/worldmap/world.otmm ./world.otmm
+COPY deploy/run-server.sh deploy/game-files.sh deploy/world-map.sh ./
 
 USER sabrehaven
 EXPOSE 7171 7172

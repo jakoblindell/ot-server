@@ -61,6 +61,9 @@ function onExtendedOpcode(player, opcode, buffer)
 		-- with its own limit
 		elseif buffer == 'reportToken' and ClientReports then
 			ClientReports.issue(player)
+		-- "worldMap": where to get the whole map (ot-server#173)
+		elseif buffer == 'worldMap' then
+			WorldMap.send(player)
 		else
 			answer(player, 'status')
 		end
