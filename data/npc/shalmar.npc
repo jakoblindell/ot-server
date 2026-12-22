@@ -42,7 +42,6 @@ VANISH,!           -> "Daraman's blessings."
 "life","fluid" -> *
 "mana","fluid" -> *
 "blank","rune" -> *
-"spellbook"    -> *
 
 sorcerer,"wand",QuestValue(333)<1  -> "Oh, you did not purchase your first magical wand yet? Please take this little present from me as your magic teacher!",SetQuestValue(333,1),Type=3074, Amount=1,Create(Type)
 druid,"rod",QuestValue(333)<1  -> "Oh, you did not purchase your first magical rod yet? Please take this little present from me as your magic teacher!",SetQuestValue(333,1),Type=3066, Amount=1,Create(Type)
@@ -211,7 +210,7 @@ Topic=3       -> "Hmm, I have no spells for this level, but for many levels from
 Topic=4,"yes",SpellKnown(String)=1        -> "You already know how to cast this spell."
 Topic=4,"yes",Level<SpellLevel(String)    -> Amount=SpellLevel(String), "You have to be level %A to learn this spell."
 Topic=4,"yes",CountMoney<Price            -> "You need more money."
-Topic=4,"yes"                             -> "Here you are. Look in your spellbook for the pronunciation of this spell.", DeleteMoney, EffectOpp(13), TeachSpell(String)
+Topic=4,"yes"                             -> "Here you are. You know this spell now.", DeleteMoney, EffectOpp(13), TeachSpell(String)
 Topic=4                                   -> "Maybe next time."
 
 

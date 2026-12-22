@@ -27,7 +27,6 @@ VANISH,!                  -> "Be careful on your journeys."
 "hero"         -> "Heroes are knights and knights are heroes, of course."
 "knight"       -> "Knights are the true heroes of Tibia. Fame can only be earned by hand to hand combat. Brave women can join us, and we even accept suitable males now and then."
 "vocation"     -> "Your vocation is your profession. There are four vocations in Tibia: Knights, paladins, sorcerers, and druids."
-"spellbook"    -> "In a spellbook, all your spells are listed. There you will find the pronunciation of each spell. If you want to buy one, visit the magicians shop in the south of Carlin."
 Knight,"spell"  -> "I can teach you healing spells and support spells. What kind of spell do you wish to learn? You can also tell me for which level you would like to learn a spell, if you prefer that.", Topic=2
 "spell"          -> "Sorry, I only sell spells to knights."
 
@@ -54,7 +53,7 @@ Knight,"great","light"   -> String="Great Light", Price=500, "Do you want to buy
 Topic=3,"yes",SpellKnown(String)=1        -> "You already know how to cast this spell."
 Topic=3,"yes",Level<SpellLevel(String)    -> Amount=SpellLevel(String), "You have to be level %A to learn this spell."
 Topic=3,"yes",CountMoney<Price            -> "Return when you have enough gold."
-Topic=3,"yes"                             -> "Here you are. Look in your spellbook for the pronunciation of this spell.", DeleteMoney, EffectOpp(13), TeachSpell(String)
+Topic=3,"yes"                             -> "Here you are. You know this spell now.", DeleteMoney, EffectOpp(13), TeachSpell(String)
 Topic=3                                   -> "Maybe next time."
 
 "addon",QuestValue(17558)=7 -> "You are the true hero to wear the same spiky shoulder pad like I do."

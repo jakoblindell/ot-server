@@ -54,7 +54,6 @@ VANISH,!                 -> "Asha Thrazi."
 "druid"         -> "Druids master spells of defence, healing, and nature."
 "sorcerer"      -> "Sorcerers are not attuned to nature and therefore can't master it."
 "vocation"      -> "You are narrow minded to think in such boundaries."
-"spellbook"     -> "Cenath rarely use spellbooks. The minor castes rely on them though."
 "spell"         -> "I can teach the spells 'Magic Shield', 'Invisible', 'Destroy Field', 'Creature Illusion', 'Chameleon', 'Convince Creature', and 'Summon Creature'."
 
 Paladin,"magic","shield"          -> String="Magic Shield", Price=450,  "Do you want to buy the spell 'Magic Shield' for %P gold?", Topic=3

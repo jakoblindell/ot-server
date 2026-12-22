@@ -43,7 +43,6 @@ VANISH,!                    -> "Good bye, %N."
 sorcerer,"wand",QuestValue(333)<1  -> "Oh, you did not purchase your first magical wand yet? Please take this little present from me as your magic teacher!",SetQuestValue(333,1),Type=3074, Amount=1,Create(Type)
 
 "vocation"       -> "Your vocation is your profession. There are four vocations in this world: Sorcerers, paladins, knights, and druids."
-"spellbook"      -> "A spellbook lists all your spells. There you can find the pronunciation of each spell. You can buy one at the magicians' shop."
 "spell",Sorcerer -> "I can teach you rune spells and instant spells. What kind of spell do you wish to learn? You can also tell me for which level you would like to learn a spell, if you prefer that.", Topic=2
 "spell"         -> "Sorry, I only sell spells to Sorcerers."
 
@@ -127,6 +126,6 @@ Topic=2       -> "Hmm, I have no spells for this level, but for many levels from
 Topic=3,"yes",SpellKnown(String)=1        -> "You already know how to cast this spell."
 Topic=3,"yes",Level<SpellLevel(String)    -> Amount=SpellLevel(String), "You have to be level %A to learn this spell."
 Topic=3,"yes",CountMoney<Price            -> "You need more money."
-Topic=3,"yes"                             -> "Here you are. Look in your spellbook for the pronunciation of this spell.", DeleteMoney, EffectOpp(13), TeachSpell(String)
+Topic=3,"yes"                             -> "Here you are. You know this spell now.", DeleteMoney, EffectOpp(13), TeachSpell(String)
 Topic=3                                   -> "Then not."
 }

@@ -51,7 +51,6 @@ VANISH,!                  -> "Be careful on your journeys."
 "tibia"          -> "Beautiful Tibia. And with our help everyone is safe."
 "knight"         -> "Knights are the warriors of Tibia. Without us, no one would be safe. Every brave and strong man or woman can join us."
 "vocation"       -> "Your vocation is your profession. There are four vocations in Tibia: Knights, paladins, sorcerers, and druids."
-"spellbook"      -> "In a spellbook, your spells are listed. There you will find the pronunciation of each spell. If you want to buy one, visit Muriel, the sorcerer."
 
 Knight,"spell"  -> "I can teach you healing spells and support spells. What kind of spell do you wish to learn? You can also tell me for which level you would like to learn a spell, if you prefer that.", Topic=2
 "spell"          -> "Sorry, I only sell spells to knights."
@@ -79,7 +78,7 @@ Knight,"great","light"   -> String="Great Light", Price=500, "Do you want to buy
 Topic=3,"yes",SpellKnown(String)=1        -> "You already know how to cast this spell."
 Topic=3,"yes",Level<SpellLevel(String)    -> Amount=SpellLevel(String), "You have to be level %A to learn this spell."
 Topic=3,"yes",CountMoney<Price            -> "Return when you have enough gold."
-Topic=3,"yes"                             -> "Here you are. Look in your spellbook for the pronunciation of this spell.", DeleteMoney, EffectOpp(13), TeachSpell(String)
+Topic=3,"yes"                             -> "Here you are. You know this spell now.", DeleteMoney, EffectOpp(13), TeachSpell(String)
 Topic=3                                   -> "Maybe next time."
 
 "outfit" -> "Only the bravest warriors may wear adorned helmets. They are traditionally awarded after having completed a difficult task for our guild."

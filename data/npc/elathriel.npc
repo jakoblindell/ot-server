@@ -65,7 +65,6 @@ Topic=1                         -> "Believe me, it's better for you that way."
 "magic"         -> "I mastered some spells of battle."
 "druid"         -> "Druids' magic is too peaceful for my taste."
 "sorcerer"      -> "I have seen human sorcerers doing some impressive things ... before they died."
-"spellbook"     -> "I don't sell such stuff."
 "spell"         -> "I teach the spells 'Light Magic Missile', 'Heavy Magic Missile', 'Fireball', 'Great Fireball', 'Fire Bomb', and 'Explosion'."
 
 Druid,"light","missile"      -> String="Light Magic Missile", Price=500,  "Do you want to buy the spell 'Light Magic Missile' for %P gold?", Topic=3

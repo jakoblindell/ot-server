@@ -31,7 +31,6 @@ VANISH,!           -> "Bye."
 "news"      -> "I heard about things you never would believe. Please come back when I have more time to chat."
 "rumors"    -> *
 
-"spellbook" -> "I'm sorry, but I don't have one. Ask Thomas in the west tower about that."
 "spell"     -> "I have 'Conjure Bolt', 'Animate Dead', 'Envenom', 'Heal Friend', 'Desintegrate', 'Poison Bomb', and 'Strong Haste'. Which one do you want to learn?"
 
 "conjure","bolt",Paladin  -> String="Conjure Bolt", Price=750,  "Do you want to learn the spell 'Conjure Bolt' for %P gold?", Topic=1

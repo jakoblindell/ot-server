@@ -40,7 +40,6 @@ VANISH,!           -> "Use your knowledge wisely."
 "crunor","caress",QuestValue(211)=0 -> "I am quite busy, ask another time!"
 
 
-"spellbook" -> "Don't bother me with that. Ask in the shops for it."
 "spell"     -> "I have some very powerful spells: 'Energy Bomb', 'Mass Healing', 'Poison Storm', 'Paralyze', and 'Ultimate Explosion'."
 
 "energy","bomb",Sorcerer        -> String="Energybomb", Price=2300, "Are you prepared to learn the spell 'Energy Bomb' for %P gold?", Topic=1
