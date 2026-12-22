@@ -252,7 +252,9 @@ void Creature::startAutoWalk(const std::forward_list<Direction>& listDir)
 	for (auto it = listDir.begin(); it != listDir.end() && size <= 1; ++it) {
 		size++;
 	}
-	addEventWalk(size == 1);
+	// Players take the first step right away, also on a longer path (a step
+	// too early is still refused by getWalkDelay in onWalk)
+	addEventWalk(size == 1 || getPlayer());
 }
 
 void Creature::addEventWalk(bool firstStep)
