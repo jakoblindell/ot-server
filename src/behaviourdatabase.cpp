@@ -1859,6 +1859,59 @@ std::string ruleWords(const NpcBehaviour* behaviour)
 	return words;
 }
 
+// The answer helps: it says where to go, who to ask, or talks about a quest.
+// MIRRORED IN tools/npc-dialog-check.py (HELPFUL)
+bool helpfulAnswer(const std::string& answer)
+{
+	static const char* const phrases[] = {
+		"north", "south", "east", "west", "northern", "southern", "eastern", "western", "northeast", "northwest",
+		"southeast", "southwest", "upstairs", "downstairs", "you find", "you ll find", "you will find", "you can find",
+		"you get", "you ll get", "you will get", "you can get", "you reach", "you ll reach", "you will reach", "you can reach",
+		"look for", "ask", "talk to", "speak to", "speak with", "go to", "visit", "bring", "be careful", "beware", "quest",
+		"mission", "reward", "secret", "hidden", "password"
+	};
+	// only letters, one space between words: "north-east" is "north east"
+	std::string plain = " ";
+	for (const char c : answer) {
+		if (isalpha(static_cast<unsigned char>(c))) {
+			plain += static_cast<char>(tolower(static_cast<unsigned char>(c)));
+		} else if (plain.back() != ' ') {
+			plain += ' ';
+		}
+	}
+	plain += ' ';
+	// ("just ask me" helps nobody)
+	for (size_t at = plain.find(" ask me "); at != std::string::npos; at = plain.find(" ask me ")) {
+		plain.erase(at, 7);
+	}
+	for (const char* phrase : phrases) {
+		if (plain.find(" " + std::string(phrase) + " ") != std::string::npos) {
+			return true;
+		}
+	}
+	return false;
+}
+
+// The rule only says something, the same for every player, and nothing that
+// helps. MIRRORED IN tools/npc-dialog-check.py (small_talk)
+bool smallTalk(const NpcBehaviour* behaviour)
+{
+	for (const NpcBehaviourCondition* condition : behaviour->conditions) {
+		// words, and the topic, are the conversation; anything else (premium,
+		// level, quest values, items) means the answer is about this player
+		if (condition->type != BEHAVIOUR_TYPE_STRING && condition->type != BEHAVIOUR_TYPE_NOP &&
+		        !(condition->type == BEHAVIOUR_TYPE_OPERATION && nodeUses(condition->expression, BEHAVIOUR_TYPE_TOPIC))) {
+			return false;
+		}
+	}
+	for (const NpcBehaviourAction* action : behaviour->actions) {
+		if (action->type != BEHAVIOUR_TYPE_STRING || helpfulAnswer(action->string)) {
+			return false;
+		}
+	}
+	return true;
+}
+
 // The rule wants a number in the message (%1, $1): "5 torch", "deposit 100"
 // MIRRORED IN tools/npc-dialog-check.py (takes_amount)
 bool takesAmount(const NpcBehaviour* behaviour)
@@ -1888,6 +1941,19 @@ void BehaviourDatabase::analyseDialogRules()
 {
 	dialogRulesAnalysed = true;
 	std::set<std::string> seenOffers;
+
+	// Words that only lead to small talk, by every rule that has them. The
+	// opening questions stay: they say what the NPC is there for.
+	// MIRRORED IN tools/npc-dialog-check.py (Dialog.small_talk_words)
+	std::set<std::string> otherWords = {"job", "help", "quest", "mission", "task", "key"};
+	for (const NpcBehaviour* behaviour : behaviourEntries) {
+		if (behaviour->situation == SITUATION_NONE) {
+			(smallTalk(behaviour) ? dialogSmallTalk : otherWords).insert(ruleWords(behaviour));
+		}
+	}
+	for (const std::string& words : otherWords) {
+		dialogSmallTalk.erase(words);
+	}
 
 	// Which way the money goes on a topic's "yes": CreateMoney (the NPC pays,
 	// the player sells) or DeleteMoney (the player pays, the player buys).
@@ -2158,7 +2224,8 @@ void BehaviourDatabase::sendDialog(Player* player, const NpcBehaviour* behaviour
 	// aside, as for the offers), with the values react would give it. Rules
 	// that ask for the topic answer what the NPC just said; the others are
 	// its keywords. Catch-alls (no words) and amount rules ("%1") are not
-	// words to say.
+	// words to say. Neither are the words that only lead to small talk, until
+	// the NPC mentions them.
 	// MIRRORED IN tools/npc-dialog-check.py (Dialog.words): change both
 	std::vector<std::string> answers, others;
 	std::set<std::string> answerSet, otherSet;
@@ -2181,6 +2248,10 @@ void BehaviourDatabase::sendDialog(Player* player, const NpcBehaviour* behaviour
 			if (answerSet.insert(words).second) {
 				answers.push_back(words);
 			}
+		} else if (dialogSmallTalk.count(words) != 0 && mentionAt(lowerText, words) == std::string::npos) {
+			// small talk nobody asked for: no button, unless the NPC just
+			// said the word (typed, it still gets its answer)
+			continue;
 		} else if (otherSet.insert(words).second) {
 			others.push_back(words);
 		}
