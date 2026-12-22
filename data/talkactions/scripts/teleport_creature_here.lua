@@ -3,9 +3,11 @@ function onSay(player, words, param)
 		return true
 	end
 
+	-- Players and NPCs only: a monster's name fits many, anywhere in the world
+	-- (Creature() finds a player or NPC of that name before a monster)
 	local creature = Creature(param)
-	if not creature then
-		player:sendCancelMessage("A creature with that name could not be found.")
+	if not creature or creature:isMonster() then
+		player:sendCancelMessage("A player or NPC with that name could not be found.")
 		return false
 	end
 

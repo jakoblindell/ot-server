@@ -24,7 +24,7 @@ ChatCommands = {
 	-- Moving around
 	{words = "/goto", params = {"name"}, need = "access", text = "Teleport to a player, monster or NPC."},
 	{words = "/gotopos", params = {"x", "y", "z"}, need = "access", text = "Teleport to a position."},
-	{words = "/c", params = {"name"}, need = "access", text = "Bring a creature to you."},
+	{words = "/c", params = {"player or npc name"}, need = "access", text = "Bring a player or NPC to you."},
 	{words = "/town", params = {"town name or id"}, values = townNames, need = "access", text = "Teleport to a town's temple."},
 	{words = "/t", params = {}, need = "access", text = "Teleport to your home temple."},
 	{words = "/a", params = {"tiles"}, need = "access", text = "Jump the given number of tiles in the direction you face."},
