@@ -1,5 +1,5 @@
 import { error, fail, redirect } from '@sveltejs/kit';
-import { config } from '$lib/server/config';
+import { commentMinLevel } from '$lib/server/settings';
 import { execute, query, queryOne } from '$lib/server/db';
 import { vocationName } from '$lib/server/game';
 import { newsArticle } from '$lib/server/news';
@@ -27,6 +27,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 				{ account: locals.account.id }
 			)
 		: [];
+	const minLevel = await commentMinLevel();
 	return {
 		...found,
 		comments: comments.map((comment) => ({
@@ -39,8 +40,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			staff: comment.type >= 4
 		})),
 		loggedIn: !!locals.account,
-		characters: characters.filter((character) => character.level >= config.commentMinLevel || (locals.account?.type ?? 0) >= 4),
-		minLevel: config.commentMinLevel,
+		characters: characters.filter((character) => character.level >= minLevel || (locals.account?.type ?? 0) >= 4),
+		minLevel,
 		moderator,
 		reasons: REPORT_REASONS
 	};
@@ -64,8 +65,9 @@ export const actions: Actions = {
 			account: account.id
 		});
 		if (!character) return fail(400, { error: 'Pick one of your characters.', text });
-		if (character.level < config.commentMinLevel && account.type < 4) {
-			return fail(400, { error: `Characters need level ${config.commentMinLevel} to comment.`, text });
+		const minLevel = await commentMinLevel();
+		if (character.level < minLevel && account.type < 4) {
+			return fail(400, { error: `Characters need level ${minLevel} to comment.`, text });
 		}
 		if (posting.blocked(String(account.id))) return fail(429, { error: 'Wait a moment before commenting again.', text });
 		posting.hit(String(account.id));

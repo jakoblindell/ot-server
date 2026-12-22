@@ -2,6 +2,7 @@ import { config } from '$lib/server/config';
 import { latestNews, newsCount } from '$lib/server/news';
 import { query } from '$lib/server/db';
 import { RANKED_PLAYER, vocationBadge } from '$lib/server/game';
+import { getSettings } from '$lib/server/settings';
 import { getServerStatus } from '$lib/server/status';
 import type { PageServerLoad } from './$types';
 
@@ -21,7 +22,7 @@ export const load: PageServerLoad = async ({ url }) => {
 	return {
 		status,
 		serverSave: { time: config.serverSaveTime, timeZone: config.timeZone },
-		discordUrl: config.discordUrl,
+		discordUrl: (await getSettings()).discordUrl,
 		articles,
 		ticker,
 		page,

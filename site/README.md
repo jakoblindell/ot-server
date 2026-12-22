@@ -21,8 +21,8 @@ order (recorded in `site_migrations`).
 ## Layout
 
 - `src/lib/themes.ts`: the colour schemes. Every colour is a token (CSS
-  variable); players switch schemes in the footer, `DEFAULT_THEME` (later a
-  staff setting) picks the default.
+  variable); players switch schemes in the footer, staff pick the default
+  (Admin > Config & rates).
 - `src/app.css`: the shared pieces of the design (parchment cards, buttons,
   forms, status strip, tables).
 - `src/lib/server/`: database, sessions, passwords (same format as the game
