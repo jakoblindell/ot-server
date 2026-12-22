@@ -7,19 +7,19 @@ function onLogin(player)
 		player:addItem(3361, 1, true, -1, CONST_SLOT_ARMOR)
 		player:addItem(3559, 1, true, -1, CONST_SLOT_LEGS)
 		player:addItem(3552, 1, true, -1, CONST_SLOT_FEET)
-		player:addItem(3412, 1, true, -1, CONST_SLOT_LEFT)
+		player:addItem(3412, 1, true, -1, CONST_SLOT_RIGHT)
 		player:addItem(3007, 1, true, 100, CONST_SLOT_RING)
 		player:addItem(2920, 1, true, -1, CONST_SLOT_AMMO)
 		
 		if player:getVocation():getId() == 1 then
-			player:addItem(3074, 1, true, -1, CONST_SLOT_RIGHT)
+			player:addItem(3074, 1, true, -1, CONST_SLOT_LEFT)
 		elseif player:getVocation():getId() == 2 then
-			player:addItem(3066, 1, true, -1, CONST_SLOT_RIGHT)
+			player:addItem(3066, 1, true, -1, CONST_SLOT_LEFT)
 		elseif player:getVocation():getId() == 3 then
-			player:addItem(3277, 1, true, 5, CONST_SLOT_RIGHT)
+			player:addItem(3277, 1, true, 5, CONST_SLOT_LEFT)
 		elseif player:getVocation():getId() == 4 then
 			local weapons = { 3300, 3286, 3276 }
-			player:addItem(weapons[math.random(#weapons)], 1, true, -1, CONST_SLOT_RIGHT)
+			player:addItem(weapons[math.random(#weapons)], 1, true, -1, CONST_SLOT_LEFT)
 		end
 		
 		local container = Game.createItem(2854, 1)
