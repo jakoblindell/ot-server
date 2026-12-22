@@ -19,6 +19,7 @@ dofile('data/lib/character/character.lua')
 
 -- Client bug reports: a one-time token for the website (ot-server#48)
 dofile('data/lib/reports/client_reports.lua')
+dofile('data/lib/worldmap/world_map.lua')
 
 -- Moments: tells our client when to take a screenshot (ot-server#52)
 dofile('data/lib/moments/moments.lua')

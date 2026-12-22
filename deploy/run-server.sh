@@ -16,6 +16,7 @@ FAILURES=${WATCHDOG_FAILURES:-4}
 # The editable files: staged changes go live now (see game-files.sh)
 if [ -x ./game-files.sh ] && [ -d "${GAME_FILES:-/srv/game-files}" ]; then
 	./game-files.sh
+	./world-map.sh
 fi
 
 # The output also goes to a file the website's console shows (the last one

@@ -55,6 +55,8 @@ timeBetweenExActions = 1000
 -- NOTE: set mapName WITHOUT .otbm at the end
 mapName = "map"
 mapAuthor = "CipSoft"
+-- Players see the whole map without exploring it (game masters and gods always do)
+showFullMap = false
 
 -- MySQL
 mysqlHost = "127.0.0.1"
