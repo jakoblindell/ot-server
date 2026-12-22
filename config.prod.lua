@@ -35,7 +35,7 @@ serverName = "Elderwood"
 statusTimeout = 5000
 replaceKickOnLogin = true
 maxPacketsPerSecond = -1
-autoStackCumulatives = false
+autoStackCumulatives = true
 moneyRate = 1
 
 -- Deaths

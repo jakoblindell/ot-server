@@ -294,6 +294,7 @@ export const CONFIG_FIELDS = [
 	{ key: 'deathLosePercent', label: 'Death loss (%)', kind: 'number' },
 	{ key: 'kickIdlePlayerAfterMinutes', label: 'Kick idle players after (minutes)', kind: 'number' },
 	{ key: 'maxPlayers', label: 'Max players online', kind: 'number', hint: '0: no limit' },
+	{ key: 'autoStackCumulatives', label: 'Stack items by themselves', kind: 'boolean', hint: 'Coins, arrows and the like join a pile of the same kind when they are moved into a bag that has one' },
 	{ key: 'freePremium', label: 'Everyone is premium', kind: 'boolean' },
 	{ key: 'corpseOwnerEnabled', label: 'Corpse ownership', kind: 'boolean', hint: 'Only the killer (or their party) may open a fresh monster corpse for its first seconds' },
 	{ key: 'corpseOwnerTime', label: 'Corpse ownership time (seconds)', kind: 'number', hint: 'How long after the kill only the killer (or their party) may open the corpse' },
