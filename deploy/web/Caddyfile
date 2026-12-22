@@ -108,3 +108,8 @@
 		header_up X-Forwarded-For {client_ip}
 	}
 }
+
+# Other sites on this host (deploy/extra-sites, kept out of git; ot-server#145).
+# None by default. A mistake in one of these files stops the whole proxy, so
+# check it first: docker compose exec web caddy validate --config /etc/caddy/Caddyfile
+import /etc/caddy/extra/*.caddy

@@ -157,6 +157,8 @@ services:
       - caddy-config:/config
       # The login key's public half for the client (deploy/rsa-key.sh)
       - ./secrets/rsa-public.js:/srv/web/play/rsa-public.js:ro
+      # Other sites this proxy serves (*.caddy, host only)
+      - ./extra-sites:/etc/caddy/extra:ro
 
 secrets:
   rsa_key:
