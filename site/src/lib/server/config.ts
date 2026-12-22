@@ -1,6 +1,8 @@
 import { env } from '$env/dynamic/private';
 
-// Settings from the environment (see deploy/docker-compose.yml)
+// Settings from the environment (see deploy/docker-compose.yml): how this
+// server is deployed, and secrets. What staff may want to change belongs in
+// settings.ts or config.lua, which the admin pages edit.
 export const config = {
 	serverName: env.SERVER_NAME || 'Elderwood',
 	/** Which data/items<version> and data/world<version> the server loads */
@@ -15,7 +17,6 @@ export const config = {
 	/** The game server, for its status (players online, uptime) */
 	gameHost: env.GAME_HOST || 'server',
 	statusPort: Number(env.STATUS_PORT || 7171),
-	defaultTheme: env.DEFAULT_THEME || 'gold',
 	/** When the daily server save restarts the server, server time */
 	serverSaveTime: env.SERVER_SAVE_TIME || '08:00',
 	timeZone: env.TZ || 'Europe/Stockholm',
@@ -27,10 +28,6 @@ export const config = {
 	gameFiles: env.GAME_FILES || '/srv/game-files',
 	/** Database dumps of the backup service (read-only), for the dashboard */
 	backupsDir: env.BACKUPS_DIR || '../deploy/backups',
-	/** Level a character needs to found a guild */
-	guildMinLevel: Number(env.GUILD_MIN_LEVEL || 8),
-	/** Level a character needs to comment on news */
-	commentMinLevel: Number(env.COMMENT_MIN_LEVEL || 8),
 	/** Cloudflare Turnstile; without keys the check is skipped (development) */
 	turnstile: { siteKey: env.TURNSTILE_SITE_KEY || '', secret: env.TURNSTILE_SECRET || '' },
 	/** The site's public address (links in emails) */
@@ -43,9 +40,6 @@ export const config = {
 		password: env.SMTP_PASSWORD || '',
 		from: env.SMTP_FROM || ''
 	},
-	/** Shown on the support page */
-	discordUrl: env.DISCORD_URL || '',
-	supportEmail: env.SUPPORT_EMAIL || '',
 	/** Cookies only over HTTPS (off for plain-HTTP local development) */
 	secureCookies: env.SECURE_COOKIES !== 'false'
 };

@@ -46,15 +46,9 @@ services:
       PUBLIC_IP: ${PUBLIC_IP:-127.0.0.1}
       SERVER_NAME: ${SERVER_NAME:-Elderwood}
       DOMAIN: ${DOMAIN:-localhost}
-      MOTD: ${MOTD:-}
       # Server time: the daily server save happens at 08:00 in this zone
       TZ: ${TZ:-Europe/Stockholm}
       MAX_PACKETS_PER_SECOND: ${MAX_PACKETS_PER_SECOND:-25}
-      # Empty: the normal rates (config.lua, data/XML/stages.xml)
-      RATE_EXP: ${RATE_EXP:-}
-      RATE_SKILL: ${RATE_SKILL:-}
-      RATE_MAGIC: ${RATE_MAGIC:-}
-      RATE_LOOT: ${RATE_LOOT:-}
     volumes:
       # data/ and config.lua as a git repository the website edits
       - game-files:/srv/game-files
@@ -105,7 +99,6 @@ services:
       GAME_HOST: server
       SERVER_NAME: ${SERVER_NAME:-Elderwood}
       TZ: ${TZ:-Europe/Stockholm}
-      DEFAULT_THEME: ${DEFAULT_THEME:-gold}
       # The server's files as it runs them (Library, reserved names)
       GAME_DATA: /srv/game-files/live/data
       GAME_ASSETS: /game/things
@@ -117,10 +110,6 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-}
-      DISCORD_URL: ${DISCORD_URL:-}
-      SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
-      GUILD_MIN_LEVEL: ${GUILD_MIN_LEVEL:-8}
-      COMMENT_MIN_LEVEL: ${COMMENT_MIN_LEVEL:-8}
       # Behind Caddy: the page's public address and the player's address
       ORIGIN: https://${DOMAIN:-localhost}
       ADDRESS_HEADER: X-Real-IP

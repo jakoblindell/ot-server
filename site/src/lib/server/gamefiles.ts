@@ -282,8 +282,10 @@ export async function resolveImageClash(keep: 'ours' | 'image', by: string) {
 // config.lua as a form: these settings, with how to read and write them
 
 export const CONFIG_FIELDS = [
+	{ key: 'motd', label: 'Message of the day', kind: 'text', hint: 'Shown when players log in, once for each new text. Empty: none' },
 	{ key: 'worldType', label: 'World type', kind: 'choice', choices: ['pvp', 'no-pvp', 'pvp-enforced'] },
-	{ key: 'rateExp', label: 'Experience rate', kind: 'number', hint: 'Only used when experience stages are off (data/XML/stages.xml)' },
+	{ key: 'experienceStages', label: 'Experience stages', kind: 'boolean', hint: 'On: the experience rate depends on the level (data/XML/stages.xml). Off: the experience rate below applies at every level' },
+	{ key: 'rateExp', label: 'Experience rate', kind: 'number', hint: 'Only used when experience stages are off' },
 	{ key: 'rateSkill', label: 'Skill rate', kind: 'number' },
 	{ key: 'rateMagic', label: 'Magic level rate', kind: 'number' },
 	{ key: 'rateLoot', label: 'Loot rate', kind: 'number' },
@@ -303,15 +305,20 @@ export const CONFIG_FIELDS = [
 
 type ConfigValues = Record<string, string>;
 
-function lineFor(key: string) {
-	return new RegExp(`^(${key}\\s*=\\s*)(.*?)(\\s*(--.*)?)$`, 'm');
+function lineFor(field: (typeof CONFIG_FIELDS)[number]) {
+	// (a text may contain "--", which starts a comment elsewhere)
+	const value = field.kind === 'text' ? '"(?:[^"\\\\\\n]|\\\\.)*"' : '.*?';
+	return new RegExp(`^(${field.key}\\s*=\\s*)(${value})(\\s*(--.*)?)$`, 'm');
 }
+
+const fromLua = (literal: string) => literal.slice(1, -1).replace(/\\(.)/g, (_, char) => (char === 'n' ? '\n' : char));
+const toLua = (text: string) => `"${text.replace(/[\\"]/g, '\\$&').replace(/\n/g, '\\n')}"`;
 
 export function readConfig(content: string): ConfigValues {
 	const values: ConfigValues = {};
 	for (const field of CONFIG_FIELDS) {
-		const match = content.match(lineFor(field.key));
-		if (match) values[field.key] = match[2].replace(/^"(.*)"$/, '$1');
+		const match = content.match(lineFor(field));
+		if (match) values[field.key] = field.kind === 'text' ? fromLua(match[2]) : match[2].replace(/^"(.*)"$/, '$1');
 	}
 	return values;
 }
@@ -328,12 +335,17 @@ export function writeConfig(content: string, values: ConfigValues) {
 			literal = value;
 		} else if (field.kind === 'boolean') {
 			literal = value === 'true' ? 'true' : 'false';
+		} else if (field.kind === 'text') {
+			// (the game's font and protocol are not UTF-8)
+			if (!/^[\x20-\x7e\n]*$/.test(value)) throw new Error(`${field.label}: use plain letters, digits and punctuation (no å, ä, ö or emoji)`);
+			if (value.length > 250) throw new Error(`${field.label}: at most 250 characters`);
+			literal = toLua(value);
 		} else {
 			if (!(field.choices as readonly string[]).includes(value)) throw new Error(`${field.label}: pick one of the choices`);
 			literal = `"${value}"`;
 		}
-		if (!lineFor(field.key).test(out)) throw new Error(`${field.key} is missing from config.lua`);
-		out = out.replace(lineFor(field.key), (_, start, _old, end) => `${start}${literal}${end}`);
+		if (!lineFor(field).test(out)) throw new Error(`${field.key} is missing from config.lua`);
+		out = out.replace(lineFor(field), (_, start, _old, end) => `${start}${literal}${end}`);
 	}
 	return out;
 }

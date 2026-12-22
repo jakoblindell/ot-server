@@ -1,18 +1,20 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { accountCharacters, foundGuild, GUILD_MIN_LEVEL } from '$lib/server/guilds';
+import { accountCharacters, foundGuild } from '$lib/server/guilds';
+import { guildMinLevel } from '$lib/server/settings';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	if (!locals.account) redirect(303, `/login?next=${encodeURIComponent(url.pathname)}`);
 	const characters = await accountCharacters(locals.account.id);
+	const minLevel = await guildMinLevel();
 	return {
-		minLevel: GUILD_MIN_LEVEL,
+		minLevel,
 		characters: characters.map((character) => ({
 			id: character.id,
 			name: character.name,
 			level: character.level,
-			usable: !character.guild_id && character.level >= GUILD_MIN_LEVEL,
-			why: character.guild_id ? `in ${character.guild}` : character.level < GUILD_MIN_LEVEL ? `level ${character.level}` : ''
+			usable: !character.guild_id && character.level >= minLevel,
+			why: character.guild_id ? `in ${character.guild}` : character.level < minLevel ? `level ${character.level}` : ''
 		}))
 	};
 };

@@ -104,7 +104,9 @@ newbieTownId = 11
 newbieLevelThreshold = 5
 
 -- Rates
--- NOTE: rateExp is not used if you have enabled stages in data/XML/stages.xml
+-- experienceStages: the experience rate depends on the level (data/XML/stages.xml)
+-- and rateExp is not used. Off: rateExp at every level.
+experienceStages = true
 rateExp = 1
 rateSkill = 3
 rateLoot = 2

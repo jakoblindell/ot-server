@@ -59,7 +59,7 @@ Set at least these:
 | `SERVER_NAME` | the world's name |
 | `TZ` | the time zone of the daily server save at 08:00 |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET` | from step 1 |
-| `SMTP_*`, `DISCORD_URL`, `SUPPORT_EMAIL` | if you have them |
+| `SMTP_*` | if you have them |
 
 `.env` holds passwords: keep it on the host (it's ignored by git) and
 `chmod 600 .env`.
@@ -139,7 +139,9 @@ the website. See "Staff and the admin pages" in the README.
       counts, boxes, premium areas, hunting tasks and ranks). The test tasks
       (rotworms, trolls, orcs) are only examples.
 - [ ] **Rates and world:** `config.lua` (Config & rates on the website):
-      experience stages, loot rate, `worldType`, `freePremium`, the MOTD.
+      experience stages, loot rate, `worldType`, `freePremium`, the message of
+      the day. On the same page: the guild level, the Discord link and the
+      support email.
 - [ ] **Test characters and GM accounts** from development don't exist on a
       fresh database. Make the ones you need (`create-account.sh`,
       `make-staff.sh`).

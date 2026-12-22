@@ -37,22 +37,6 @@ maxPacketsPerSecond = tonumber(env("MAX_PACKETS_PER_SECOND", "25"))
 serverName = env("SERVER_NAME", serverName)
 -- The website, shown in messages such as "This world is played in the browser"
 url = env("SITE_URL", "https://" .. env("DOMAIN", "localhost"))
-motd = env("MOTD", motd)
-
--- Rates, for testing (staging): whole numbers in .env. Without them the
--- rates of config.lua and the experience stages (data/XML/stages.xml) apply.
--- An experience rate replaces the stages: it is the same at every level.
-local function rate(name)
-	return tonumber(env(name, ""))
-end
-local testRateExp = rate("RATE_EXP")
-if testRateExp then
-	rateExp = testRateExp
-	experienceStages = false
-end
-rateSkill = rate("RATE_SKILL") or rateSkill
-rateMagic = rate("RATE_MAGIC") or rateMagic
-rateLoot = rate("RATE_LOOT") or rateLoot
 
 mysqlHost = env("DB_HOST", "db")
 mysqlPort = tonumber(env("DB_PORT", "3306"))

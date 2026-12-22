@@ -1,7 +1,7 @@
 import type { PoolConnection, ResultSetHeader } from 'mysql2/promise';
-import { config } from './config';
 import { db, execute, query, queryOne } from './db';
 import { reservedNames } from './gamedata';
+import { guildMinLevel } from './settings';
 
 // Guilds on the website, in the game's own tables (guilds, guild_ranks,
 // guild_membership, guild_invites). A new guild gets the three ranks from
@@ -9,7 +9,6 @@ import { reservedNames } from './gamedata';
 // The game reads a character's guild when it logs in, so changes show in
 // the game after the next login.
 
-export const GUILD_MIN_LEVEL = config.guildMinLevel;
 export const LEADER = 3;
 export const VICE = 2;
 
@@ -56,7 +55,8 @@ export async function foundGuild(accountId: number, leaderId: number, name: stri
 	const leader = (await accountCharacters(accountId)).find((character) => character.id === leaderId);
 	if (!leader) return { error: 'Pick one of your characters.' };
 	if (leader.guild_id) return { error: `${leader.name} is already in a guild.` };
-	if (leader.level < GUILD_MIN_LEVEL) return { error: `The leader needs level ${GUILD_MIN_LEVEL}.` };
+	const minLevel = await guildMinLevel();
+	if (leader.level < minLevel) return { error: `The leader needs level ${minLevel}.` };
 	if (await queryOne('SELECT id FROM guilds WHERE name = :name', { name })) return { error: 'That name is taken.' };
 	await transaction(async (connection) => {
 		const [guild] = await connection.execute<ResultSetHeader>(
