@@ -1184,6 +1184,7 @@ class LuaScriptInterface
 
 		static int luaMonsterTypeGetVoices(lua_State* L);
 		static int luaMonsterTypeGetLoot(lua_State* L);
+		static int luaMonsterTypeTestLoot(lua_State* L);
 		static int luaMonsterTypeGetCreatureEvents(lua_State* L);
 
 		static int luaMonsterTypeGetSummonList(lua_State* L);

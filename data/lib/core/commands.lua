@@ -71,7 +71,7 @@ ChatCommands = {
 	{words = "/queryhouses", params = {"item id"}, need = "god", text = "Find an item in all houses."},
 	{words = "/minimap", params = {"min x", "max x", "min y", "max y", "z"}, need = "god", text = "Scan an area so it shows on the minimap."},
 	{words = "/mccheck", params = {}, need = "god", text = "List players playing more than one character from one IP."},
-	{words = "/loottest", params = {}, need = "god", text = "Spawn 1000 cyclopes near Thais to test loot (heavy!)."},
+	{words = "/loottest", params = {"monster name", "kills"}, need = "god", text = "Roll a monster's loot many times and show what drops."},
 	{words = "!physicaldamage", params = {"monster name", "skill", "vocation", "weapon", "ammunition"}, need = "gamemaster", text = "Work out the damage a hit would do against a monster (shows its armor, defense and skill)."},
 	{words = "!online", params = {}, need = "god", text = "List who is online."},
 
