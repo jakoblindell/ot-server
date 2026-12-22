@@ -47,9 +47,10 @@
 				{#each Object.entries(data.types) as [type, label] (type)}<option value={type}>{label}</option>{/each}
 			</select>
 		</label>
+		<label class="stack">Staff character's name (optional) <input name="character" maxlength="20" /></label>
 		<button class="btn primary" type="submit">Set role</button>
 	</form>
-	<p class="muted note">New staff need two-step login before the admin pages open for them. Characters move to the matching game group.</p>
+	<p class="muted note">New staff need two-step login before the admin pages open for them. Gamemasters and gods get a "GM ..." or "God ..." character, named after their main character unless you give a name. Only that character has powers in the game.</p>
 </section>
 
 <style>

@@ -41,7 +41,7 @@ async function insertCharacter(connection: PoolConnection, accountId: number, na
 	return result.insertId;
 }
 
-async function transaction<T>(work: (connection: PoolConnection) => Promise<T>): Promise<T> {
+export async function transaction<T>(work: (connection: PoolConnection) => Promise<T>): Promise<T> {
 	const connection = await db.getConnection();
 	try {
 		await connection.beginTransaction();
