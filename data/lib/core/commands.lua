@@ -8,13 +8,24 @@
 -- "seniortutor" senior tutors and up | "broadcast" the broadcast flag
 -- params: the parts after the command, in order (separated by commas); no
 -- commas inside a name (the client shows alternatives with slashes)
+-- values: a function with the texts the first parameter can be; the client
+-- offers them while it is typed
+
+local function townNames()
+	local names = {}
+	for _, town in ipairs(Game.getTowns()) do
+		names[#names + 1] = town:getName()
+	end
+	table.sort(names)
+	return names
+end
 
 ChatCommands = {
 	-- Moving around
 	{words = "/goto", params = {"name"}, need = "access", text = "Teleport to a player, monster or NPC."},
 	{words = "/gotopos", params = {"x", "y", "z"}, need = "access", text = "Teleport to a position."},
 	{words = "/c", params = {"name"}, need = "access", text = "Bring a creature to you."},
-	{words = "/town", params = {"town name or id"}, need = "access", text = "Teleport to a town's temple."},
+	{words = "/town", params = {"town name or id"}, values = townNames, need = "access", text = "Teleport to a town's temple."},
 	{words = "/t", params = {}, need = "access", text = "Teleport to your home temple."},
 	{words = "/a", params = {"tiles"}, need = "access", text = "Jump the given number of tiles in the direction you face."},
 	{words = "/up", params = {}, need = "access", text = "Go one floor up."},
@@ -107,6 +118,7 @@ end
 
 -- The commands this player may use, as JSON for the client (opcode 104):
 -- {"commands":[{"words":"/i","params":["item id or name","count"],"text":"..."}]}
+-- and "values":["Ab'Dendriel","Ankrahmun"] for a command that has them
 function chatCommandsJson(player)
 	local entries = {}
 	for _, command in ipairs(ChatCommands) do
@@ -115,8 +127,13 @@ function chatCommandsJson(player)
 			for _, param in ipairs(command.params) do
 				params[#params + 1] = jsonString(param)
 			end
-			entries[#entries + 1] = string.format('{"words":%s,"params":[%s],"text":%s}',
-				jsonString(command.words), table.concat(params, ","), jsonString(command.text))
+			local values = {}
+			for _, value in ipairs(command.values and command.values() or {}) do
+				values[#values + 1] = jsonString(value)
+			end
+			entries[#entries + 1] = string.format('{"words":%s,"params":[%s],"text":%s%s}',
+				jsonString(command.words), table.concat(params, ","), jsonString(command.text),
+				#values > 0 and ',"values":[' .. table.concat(values, ",") .. ']' or '')
 		end
 	end
 	return '{"commands":[' .. table.concat(entries, ",") .. ']}'
