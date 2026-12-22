@@ -1883,6 +1883,19 @@ void Game::playerAutoWalk(uint32_t playerId, const std::forward_list<Direction>&
 	player->startAutoWalk(listDir);
 }
 
+void Game::playerWalkPath(uint32_t playerId, const std::forward_list<Direction>& listDir)
+{
+	Player* player = getPlayerByID(playerId);
+	if (!player) {
+		return;
+	}
+
+	// the player goes somewhere else now: forget what they were walking to
+	// (to use, take or talk to)
+	player->setNextWalkActionTask(nullptr);
+	playerAutoWalk(playerId, listDir);
+}
+
 void Game::playerStopAutoWalk(uint32_t playerId)
 {
 	Player* player = getPlayerByID(playerId);
@@ -1967,7 +1980,7 @@ void Game::playerUseItemEx(uint32_t playerId, const Position& fromPos, uint8_t f
 		uint32_t delay = player->getNextActionTime();
 		SchedulerTask* task = createSchedulerTask(delay, std::bind(&Game::playerUseItemEx, this,
 		                      playerId, fromPos, fromStackPos, fromSpriteId, toPos, toStackPos, toSpriteId));
-		player->setNextActionTask(task);
+		player->setNextActionTask(task, fromPos.x == 0xFFFF && toPos.x == 0xFFFF);
 		return;
 	}
 
@@ -2027,7 +2040,7 @@ void Game::playerUseItem(uint32_t playerId, const Position& pos, uint8_t stackPo
 		uint32_t delay = player->getNextActionTime();
 		SchedulerTask* task = createSchedulerTask(delay, std::bind(&Game::playerUseItem, this,
 		                      playerId, pos, stackPos, index, spriteId));
-		player->setNextActionTask(task);
+		player->setNextActionTask(task, pos.x == 0xFFFF);
 		return;
 	}
 
@@ -2122,7 +2135,7 @@ void Game::playerUseWithCreature(uint32_t playerId, const Position& fromPos, uin
 		uint32_t delay = player->getNextActionTime();
 		SchedulerTask* task = createSchedulerTask(delay, std::bind(&Game::playerUseWithCreature, this,
 		                      playerId, fromPos, fromStackPos, creatureId, spriteId));
-		player->setNextActionTask(task);
+		player->setNextActionTask(task, fromPos.x == 0xFFFF && (creature == player || item->isRune()));
 		return;
 	}
 

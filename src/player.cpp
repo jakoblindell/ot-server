@@ -1018,7 +1018,9 @@ void Player::onRemoveCreature(Creature* creature, bool isLogout)
 void Player::onWalk(Direction& dir)
 {
 	Creature::onWalk(dir);
-	setNextActionTask(nullptr);
+	if (!keepActionTask) {
+		setNextActionTask(nullptr);
+	}
 	// TODO: Find out if really nothing brokes. This is for allow players to heal and walk or walk and open backpacks
 	//setNextAction(OTSYS_TIME() + getStepDuration(dir));
 }
@@ -1191,8 +1193,9 @@ void Player::setNextWalkTask(SchedulerTask* task)
 	}
 }
 
-void Player::setNextActionTask(SchedulerTask* task)
+void Player::setNextActionTask(SchedulerTask* task, bool keepWhileWalking/* = false*/)
 {
+	keepActionTask = task && keepWhileWalking;
 	if (actionTaskEvent != 0) {
 		g_scheduler.stopEvent(actionTaskEvent);
 		actionTaskEvent = 0;
@@ -2956,6 +2959,13 @@ uint32_t Player::checkPlayerKilling()
 
 bool Player::setFollowCreature(Creature* creature)
 {
+	if (creature && creature != followCreature) {
+		// a new target replaces what the player was walking to, and does not
+		// wait because an earlier one could not be reached
+		setNextWalkActionTask(nullptr);
+		lastFailedFollow = 0;
+	}
+
 	if (!Creature::setFollowCreature(creature)) {
 		setFollowCreature(nullptr);
 		setAttackedCreature(nullptr);

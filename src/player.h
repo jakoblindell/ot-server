@@ -1014,7 +1014,9 @@ class Player final : public Creature, public Cylinder
 
 		void setNextWalkActionTask(SchedulerTask* task);
 		void setNextWalkTask(SchedulerTask* task);
-		void setNextActionTask(SchedulerTask* task);
+		// keepWhileWalking: a step does not drop it (only for actions that
+		// never make the player walk back, such as eating from a bag)
+		void setNextActionTask(SchedulerTask* task, bool keepWhileWalking = false);
 
 		void dropLoot(Container* corpse, Creature*) final;
 		void death(Creature* lastHitCreature) final;
@@ -1123,6 +1125,7 @@ class Player final : public Creature, public Cylinder
 		uint32_t level = 1;
 		uint32_t magLevel = 0;
 		uint32_t actionTaskEvent = 0;
+		bool keepActionTask = false;
 		uint32_t nextStepEvent = 0;
 		uint32_t walkTaskEvent = 0;
 		uint32_t MessageBufferTicks = 0;
