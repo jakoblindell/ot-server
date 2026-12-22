@@ -20,6 +20,12 @@ local function townNames()
 	return names
 end
 
+local function raidNames()
+	local names = Game.getRaids()
+	table.sort(names)
+	return names
+end
+
 ChatCommands = {
 	-- Moving around
 	{words = "/goto", params = {"name"}, need = "access", text = "Teleport to a player, monster or NPC."},
@@ -58,7 +64,7 @@ ChatCommands = {
 
 	-- World and server
 	{words = "/B", params = {"message"}, need = "broadcast", text = "Send a message to everyone online."},
-	{words = "/raid", params = {"raid name"}, need = "god", text = "Start a raid."},
+	{words = "/raid", params = {"raid name"}, values = raidNames, need = "god", text = "Start a raid."},
 	{words = "/event", params = {}, need = "god", text = "Start the Serpentine Tower event."},
 	{words = "/globalboost", params = {"exp/skill/loot/magic", "percent", "hours"}, need = "god", text = "Boost a rate for everyone for a while."},
 	{words = "/clean", params = {}, need = "god", text = "Remove loose items from the map."},

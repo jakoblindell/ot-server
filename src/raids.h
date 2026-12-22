@@ -77,6 +77,9 @@ class Raids
 		}
 
 		Raid* getRaidByName(const std::string& name);
+		const std::list<Raid*>& getRaids() const {
+			return raidList;
+		}
 
 		uint64_t getLastRaidEnd() const {
 			return lastRaidEnd;

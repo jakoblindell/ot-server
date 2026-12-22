@@ -560,6 +560,7 @@ class LuaScriptInterface
 		static int luaGameCreateNpc(lua_State* L);
 		static int luaGameCreateTile(lua_State* L);
 
+		static int luaGameGetRaids(lua_State* L);
 		static int luaGameStartRaid(lua_State* L);
 
 		static int luaGameReload(lua_State* L);

@@ -1735,6 +1735,7 @@ void LuaScriptInterface::registerFunctions()
 	registerMethod("Game", "createNpc", LuaScriptInterface::luaGameCreateNpc);
 	registerMethod("Game", "createTile", LuaScriptInterface::luaGameCreateTile);
 
+	registerMethod("Game", "getRaids", LuaScriptInterface::luaGameGetRaids);
 	registerMethod("Game", "startRaid", LuaScriptInterface::luaGameStartRaid);
 
 	registerMethod("Game", "reload", LuaScriptInterface::luaGameReload);
@@ -4309,6 +4310,21 @@ int LuaScriptInterface::luaGameCreateTile(lua_State* L)
 
 	pushUserdata(L, tile);
 	setMetatable(L, -1, "Tile");
+	return 1;
+}
+
+int LuaScriptInterface::luaGameGetRaids(lua_State* L)
+{
+	// Game.getRaids()
+	// The names of the raids that can be started
+	const auto& raids = g_game.raids.getRaids();
+	lua_createtable(L, raids.size(), 0);
+
+	int index = 0;
+	for (const Raid* raid : raids) {
+		pushString(L, raid->getName());
+		lua_rawseti(L, -2, ++index);
+	}
 	return 1;
 }
 
