@@ -23,8 +23,10 @@
 #include "game.h"
 #include "configmanager.h"
 #include "events.h"
+#include "chat.h"
 
 extern Game g_game;
+extern Chat* g_chat;
 extern ConfigManager g_config;
 extern Events* g_events;
 
@@ -43,8 +45,10 @@ void Party::disband()
 	Player* currentLeader = leader;
 	leader = nullptr;
 
-	currentLeader->setParty(nullptr);
+	// leave the party channel while still in the party (the channel is
+	// found through the player's party)
 	currentLeader->sendClosePrivate(CHANNEL_PARTY);
+	currentLeader->setParty(nullptr);
 	g_game.updatePlayerShield(currentLeader);
 	currentLeader->sendCreatureSkull(currentLeader);
 	currentLeader->sendTextMessage(MESSAGE_INFO_DESCR, "Your party has been disbanded.");
@@ -56,8 +60,8 @@ void Party::disband()
 	inviteList.clear();
 
 	for (Player* member : memberList) {
-		member->setParty(nullptr);
 		member->sendClosePrivate(CHANNEL_PARTY);
+		member->setParty(nullptr);
 		member->sendTextMessage(MESSAGE_INFO_DESCR, "Your party has been disbanded.");
 	}
 
@@ -73,6 +77,7 @@ void Party::disband()
 	}
 
 	memberList.clear();
+	g_chat->deletePartyChannel(this);
 	delete this;
 }
 
@@ -109,8 +114,9 @@ bool Party::leaveParty(Player* player)
 		memberList.erase(it);
 	}
 
-	player->setParty(nullptr);
+	// leave the party channel while still in the party
 	player->sendClosePrivate(CHANNEL_PARTY);
+	player->setParty(nullptr);
 	g_game.updatePlayerShield(player);
 
 	for (Player* member : memberList) {

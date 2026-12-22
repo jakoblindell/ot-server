@@ -399,6 +399,11 @@ bool Chat::deleteChannel(const Player& player, uint16_t channelId)
 	return true;
 }
 
+void Chat::deletePartyChannel(Party* party)
+{
+	partyChannels.erase(party);
+}
+
 ChatChannel* Chat::addUserToChannel(Player& player, uint16_t channelId)
 {
 	ChatChannel* channel = getChannel(player, channelId);
