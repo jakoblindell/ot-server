@@ -1,0 +1,36 @@
+# Server unit tests (ot-server#144): small C++ tests of engine parts that
+# build without the rest of the server, one file each in tests/cpp.
+name: Server tests
+
+on:
+  pull_request:
+    branches: [web-client-792]
+    paths:
+      - 'src/**'
+      - 'tests/cpp/**'
+      - '.github/workflows/server-tests.yml'
+  push:
+    branches: [web-client-792]
+    paths:
+      - 'src/**'
+      - 'tests/cpp/**'
+      - '.github/workflows/server-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: C++ unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and run
+        run: |
+          set -e
+          for test in tests/cpp/*_test.cpp; do
+            echo "== $test"
+            g++ -std=c++17 -Wall -Wextra -Werror -I src "$test" -o "${RUNNER_TEMP}/test"
+            "${RUNNER_TEMP}/test"
+          done

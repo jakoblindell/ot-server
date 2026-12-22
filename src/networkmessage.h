@@ -40,7 +40,7 @@ class NetworkMessage
 		enum { XTEA_MULTIPLE = 8 };
 		enum { MAX_BODY_LENGTH = NETWORKMESSAGE_MAXSIZE - HEADER_LENGTH - XTEA_MULTIPLE };
 		enum { MAX_PROTOCOL_BODY_LENGTH = MAX_BODY_LENGTH - 10 };
-		// addString writes nothing, not even the length, for a longer string
+		// The longest string addString writes; a longer one is cut to this
 		enum { MAX_STRING_LENGTH = 8192 };
 
 		NetworkMessage() = default;
@@ -106,7 +106,34 @@ class NetworkMessage
 		void addBytes(const char* bytes, size_t size);
 		void addPaddingBytes(size_t n);
 
-		void addString(const std::string& value);
+		// A string: its length (2 bytes), then its bytes. A string longer than
+		// MAX_STRING_LENGTH, or than the room left in the message, is cut to
+		// fit and logged, so the client always reads the string that is meant
+		// and never the bytes after it as one (ot-server#144). The cut falls
+		// at a character's start in UTF-8 text.
+		void addString(const std::string& value) {
+			if (!canAdd(2)) {
+				std::cout << "[Warning - NetworkMessage::addString] no room left in the message for a string of "
+				          << value.length() << " bytes" << std::endl;
+				return;
+			}
+
+			const size_t room = MAX_BODY_LENGTH - info.position - 3; // (canAdd: the length and the bytes)
+			size_t length = std::min<size_t>(value.length(), std::min<size_t>(MAX_STRING_LENGTH, room));
+			if (length < value.length()) {
+				// (at most a UTF-8 character's 3 continuation bytes back)
+				for (int i = 0; i < 3 && length > 0 && (static_cast<uint8_t>(value[length]) & 0xC0) == 0x80; ++i) {
+					--length;
+				}
+				std::cout << "[Warning - NetworkMessage::addString] a string of " << value.length()
+				          << " bytes cut to " << length << ": " << value.substr(0, 40) << std::endl;
+			}
+
+			add<uint16_t>(static_cast<uint16_t>(length));
+			memcpy(buffer + info.position, value.data(), length);
+			info.position += length;
+			info.length += length;
+		}
 
 		void addDouble(double value, uint8_t precision = 2);
 
