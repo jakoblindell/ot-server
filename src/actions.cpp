@@ -323,10 +323,35 @@ ReturnValue Actions::internalUseItem(Player* player, const Position& pos, uint8_
 	return RETURNVALUE_CANNOTUSETHISOBJECT;
 }
 
+namespace {
+
+// Using an item does not stop the player's walk (eating, healing), unless it
+// takes them somewhere else (a ladder, a teleport): the path is from the old
+// place
+class StopWalkWhenMoved
+{
+	public:
+		explicit StopWalkWhenMoved(Player* player) : player(player), position(player->getPosition()) {}
+		~StopWalkWhenMoved() {
+			if (player->getPosition() != position) {
+				player->stopWalk();
+			}
+		}
+
+		StopWalkWhenMoved(const StopWalkWhenMoved&) = delete;
+		StopWalkWhenMoved& operator=(const StopWalkWhenMoved&) = delete;
+
+	private:
+		Player* player;
+		const Position position;
+};
+
+}
+
 bool Actions::useItem(Player* player, const Position& pos, uint8_t index, Item* item, bool isHotkey)
 {
 	player->setNextAction(OTSYS_TIME() + g_config.getNumber(ConfigManager::ACTIONS_DELAY_INTERVAL));
-	player->stopWalk();
+	StopWalkWhenMoved stopWalkWhenMoved(player);
 
 	if (isHotkey) {
 		uint32_t count = 0;
@@ -361,7 +386,7 @@ bool Actions::useItemEx(Player* player, const Position& fromPos, const Position&
                         uint8_t toStackPos, Item* item, bool isHotkey, Creature* creature/* = nullptr*/)
 {
 	player->setNextAction(OTSYS_TIME() + g_config.getNumber(ConfigManager::EX_ACTIONS_DELAY_INTERVAL));
-	player->stopWalk();
+	StopWalkWhenMoved stopWalkWhenMoved(player);
 
 	Action* action = getAction(item);
 	if (!action) {

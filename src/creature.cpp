@@ -185,6 +185,13 @@ void Creature::onIdleStatus()
 
 void Creature::onWalk()
 {
+	// (before the step: a stop takes no further step along the old path)
+	if (cancelNextWalk) {
+		listWalkDir.clear();
+		onWalkAborted();
+		cancelNextWalk = false;
+	}
+
 	if (getWalkDelay() <= 0) {
 		Direction dir;
 		uint32_t flags = FLAG_IGNOREFIELDDAMAGE;
@@ -207,6 +214,7 @@ void Creature::onWalk()
 		}
 	}
 
+	// (a step can cancel the rest: a teleport, a script)
 	if (cancelNextWalk) {
 		listWalkDir.clear();
 		onWalkAborted();
