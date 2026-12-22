@@ -1,25 +1,38 @@
+-- An item by its id or name, or nil
+local function findItemType(text)
+	text = text:match("^%s*(.-)%s*$")
+	if text == "" then
+		return nil
+	end
+	local itemType = ItemType(tonumber(text) or text)
+	return itemType:getId() ~= 0 and itemType or nil
+end
+
 function onSay(player, words, param)
 	if not player:getGroup():getAccess() then
 		return true
 	end
 
 	if player:getAccountType() < ACCOUNT_TYPE_GOD then
+		player:sendCancelMessage("Only a god account may create items.")
 		return false
 	end
 
-	local split = param:split(",")
-
-	local itemType = ItemType(split[1])
-	if itemType:getId() == 0 then
-		itemType = ItemType(tonumber(split[1]))
-		if itemType:getId() == 0 then
-			player:sendCancelMessage("There is no item with that id or name.")
-			return false
-		end
+	-- "plate armor, 5" or "plate armor 5" (the whole text first: a name may
+	-- end with a number)
+	local name, count = param:match("^(.-)%s*,%s*(%d*)%s*$")
+	local itemType = findItemType(name or param)
+	if not itemType and not name then
+		name, count = param:match("^(.-)%s+(%d+)%s*$")
+		itemType = name and findItemType(name)
+	end
+	if not itemType then
+		player:sendCancelMessage(param:match("%S") and "There is no item with that id or name." or "Write an item's name or id, and how many: /i plate armor, 5")
+		return false
 	end
 
 	local keynumber = 0
-	local count = tonumber(split[2])
+	count = tonumber(count)
 	if count ~= nil then
 		if itemType:isStackable() then
 			count = math.min(10000, math.max(1, count))
