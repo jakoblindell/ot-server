@@ -2303,6 +2303,19 @@ void BehaviourDatabase::sendDialog(Player* player, const NpcBehaviour* behaviour
 					if (!amountWords.empty()) {
 						list << ",\"amountWords\":" << jsonString(amountWords);
 					}
+					// How many the player could sell now, and how many of them are
+					// worn (the NPC takes those last). Not for vials and the like:
+					// there it depends on what is in them.
+					if (offer.sell && (it.stackable || !it.hasSubType())) {
+						uint32_t worn = 0;
+						for (int32_t slot = CONST_SLOT_FIRST; slot <= CONST_SLOT_LAST; ++slot) {
+							const Item* item = player->getInventoryItem(static_cast<slots_t>(slot));
+							if (item && item->getID() == offer.item) {
+								worn += Item::countByType(item, -1);
+							}
+						}
+						list << ",\"have\":" << player->getItemTypeCount(offer.item) << ",\"worn\":" << worn;
+					}
 					list << "}";
 				}
 			}
