@@ -17,6 +17,10 @@ tradeOf, offerAmountWords, sendDialog); a change to one is made in both. Look
 for "MIRRORS behaviourdatabase.cpp" in this file and "MIRRORED IN
 tools/npc-dialog-check.py" in the C++.
 
+Words that only lead to small talk ("king", "how are you") have a button only
+while the NPC mentions them (behaviourdatabase.cpp smallTalk); the check counts
+them apart.
+
 Amount rules ("%1,1<%1,"torch"") cannot be buttons: they need a number. One
 that trades an item counts when the shop's amount for an offer says its words
 (or makes the same trade); one that needs a typed number or name besides its
@@ -483,6 +487,33 @@ def could_pass(rule, topic, message):
 BYE_WORDS = {'hello', 'hi', 'bye', 'farewell', 'good bye'}
 
 
+# MIRRORS behaviourdatabase.cpp helpfulAnswer() and smallTalk()
+HELPFUL = (
+    'north', 'south', 'east', 'west', 'northern', 'southern', 'eastern', 'western', 'northeast', 'northwest',
+    'southeast', 'southwest', 'upstairs', 'downstairs', 'you find', 'you ll find', 'you will find', 'you can find',
+    'you get', 'you ll get', 'you will get', 'you can get', 'you reach', 'you ll reach', 'you will reach', 'you can reach',
+    'look for', 'ask', 'talk to', 'speak to', 'speak with', 'go to', 'visit', 'bring', 'be careful', 'beware', 'quest',
+    'mission', 'reward', 'secret', 'hidden', 'password')
+OPENING_WORDS = {'job', 'help', 'quest', 'mission', 'task', 'key'}
+
+
+def helpful(answer):
+    plain = ' %s ' % ' '.join(re.findall('[a-z]+', answer.lower()))
+    # ("just ask me" helps nobody)
+    while ' ask me ' in plain:
+        plain = plain.replace(' ask me ', ' ', 1)
+    return any(' %s ' % phrase in plain for phrase in HELPFUL)
+
+
+def small_talk(rule):
+    """The rule only says something, the same for every player, and nothing
+    that helps."""
+    for condition in rule.conditions:
+        if condition[0] not in ('string', 'nop') and topic_condition(condition) is None:
+            return False
+    return all(a[0] == 'string' and isinstance(a[1], str) and not helpful(a[1]) for a in rule.actions)
+
+
 def topic_number(condition):
     if condition[0] == 'op' and condition[1] == '=' and condition[2] == ('topic', []) and number(condition[3]) is not None:
         return number(condition[3])
@@ -520,6 +551,10 @@ class Dialog:
     def __init__(self, rules):
         self.rules = rules
         self.none = [r for r in rules if r.situation == 'none']
+        # words that only lead to small talk: a button only while the NPC
+        # mentions them (MIRRORS behaviourdatabase.cpp analyseDialogRules)
+        self.small_talk_words = {r.words for r in self.none if small_talk(r)} - OPENING_WORDS
+        self.small_talk_words -= {r.words for r in self.none if not small_talk(r)}
         self.analyse()
 
     def yes_topic(self, rule):
@@ -662,7 +697,7 @@ class Dialog:
             if continues_topic(rule):
                 if words not in answers:
                     answers.append(words)
-            elif words not in others:
+            elif words not in others and words not in self.small_talk_words:
                 others.append(words)
         return answers, others
 
@@ -698,7 +733,7 @@ def check_npc(path, verbose=False):
     amount_said = [o.amount_words.replace('{n}', '2') for o in listed.values() if o.amount_words]
     amount_said += [o.words for o in listed.values() if o.words not in (o.bare, 'sell ' + o.bare)]
     result = {'name': name, 'file': os.path.basename(path), 'states': 0, 'words': 0,
-              'gaps': [], 'typed': [], 'equivalent': [], 'lines': []}
+              'gaps': [], 'small': [], 'typed': [], 'equivalent': [], 'lines': []}
     for label, topic in states_of(rules):
         result['states'] += 1
         # the NPC's line asks something (Yes and No show) or not
@@ -736,6 +771,9 @@ def check_npc(path, verbose=False):
                 result['gaps'].append((label, rule, 'takes an amount, and no offer with an amount says it'))
                 continue
             for keywords, covered, question in variants:
+                if rule.words not in covered and rule.words in dialog.small_talk_words:
+                    result['small'].append((label, rule))
+                    break
                 if rule.words not in covered:
                     result['gaps'].append((label, rule, 'no button'))
                     break
@@ -764,7 +802,7 @@ def main(argv):
         del args[k:k + 2]
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     directory = args[0] if args else os.path.join(root, 'data', 'npc')
-    totals = {'npcs': 0, 'states': 0, 'words': 0, 'gaps': 0, 'typed': 0, 'equivalent': 0}
+    totals = {'npcs': 0, 'states': 0, 'words': 0, 'gaps': 0, 'small': 0, 'typed': 0, 'equivalent': 0}
     errors = 0
     for f in sorted(f for f in os.listdir(directory) if f.endswith('.npc')):
         if only and only != f[:-4]:
@@ -778,7 +816,7 @@ def main(argv):
         totals['npcs'] += 1
         totals['states'] += r['states']
         totals['words'] += r['words']
-        for k in ('gaps', 'typed', 'equivalent'):
+        for k in ('gaps', 'small', 'typed', 'equivalent'):
             totals[k] += len(r[k])
         if r['lines']:
             print('%s (%s): the buttons in each state (could-be-true conditions), and the offers' % (r['name'], f))
@@ -791,6 +829,7 @@ def main(argv):
             for label, rule, offer in r['equivalent']:
                 print('same %s %s: "%s" (%s) does what the offer "%s" does with an amount' % (f, label, rule.words, rule.where(), offer))
     print('%(npcs)d NPCs, %(states)d states, %(words)d words: %(gaps)d without a button; '
+          '%(small)d only lead to small talk and wait until the NPC mentions them, '
           '%(typed)d need a number or name typed, %(equivalent)d amount words do what an offer with an amount does' % totals)
     return 1 if totals['gaps'] or errors or totals['npcs'] == 0 else 0
 

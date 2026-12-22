@@ -23,6 +23,8 @@
 #include "script.h"
 #include "enums.h"
 
+#include <set>
+
 enum BehaviourSituation_t
 {
 	SITUATION_ADDRESS = 1,
@@ -323,6 +325,7 @@ class BehaviourDatabase
 		std::string offerAmountWords(Player* player, const DialogRule& offer);
 		bool dialogConditionsPass(const NpcBehaviour* behaviour, Player* player, const std::string& message);
 		bool dialogRulesAnalysed = false;
+		std::set<std::string> dialogSmallTalk; // MIRRORED IN tools/npc-dialog-check.py (Dialog.small_talk_words)
 		const NpcBehaviour* lastDialog = nullptr; // what the current customer last got
 		std::vector<DialogRule> dialogOffers; // MIRRORED IN tools/npc-dialog-check.py (Dialog.analyse)
 		std::map<int32_t, int32_t> dialogTopicMoney; // topic -> 1: its "yes" pays the player, -1: the player pays, 0: both
