@@ -1,0 +1,3 @@
+# Caddy site files for other apps on this host stay on the host.
+*
+!.gitignore
