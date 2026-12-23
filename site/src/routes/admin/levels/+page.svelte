@@ -151,6 +151,7 @@
 		gap: 6px;
 	}
 	.values th[scope='row'] {
+		border-bottom-color: var(--a-line-soft);
 		position: sticky;
 		left: 0;
 		z-index: 1;
