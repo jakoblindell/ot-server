@@ -1,6 +1,7 @@
 import { fail } from '@sveltejs/kit';
-import { commandResult, sendCommand } from '$lib/server/commands';
-import { applyNow, available, CONFIG_FIELDS, readConfig, readStaged, saveStaged, writeConfig } from '$lib/server/gamefiles';
+import { applyFile } from '$lib/server/apply';
+import { available, CONFIG_FIELDS, readConfig, readStaged, saveStaged, writeConfig } from '$lib/server/gamefiles';
+import { serverState, waitingSettings } from '$lib/server/serverstate';
 import { getSettings, setSetting, SITE_FIELDS, siteFieldError } from '$lib/server/settings';
 import { audit, requireStaff } from '$lib/server/staff';
 import type { Actions, PageServerLoad } from './$types';
@@ -9,8 +10,9 @@ export const load: PageServerLoad = async (event) => {
 	await requireStaff(event, 'files');
 	const site = { siteFields: SITE_FIELDS, siteValues: await getSettings() };
 	if (!(await available())) return { available: false as const, ...site };
-	const file = await readStaged('config.lua');
-	return { available: true as const, fields: CONFIG_FIELDS, values: file ? readConfig(file.content) : {}, ...site };
+	const [file, state] = await Promise.all([readStaged('config.lua'), serverState()]);
+	const values = file ? readConfig(file.content) : {};
+	return { available: true as const, fields: CONFIG_FIELDS, values, uses: state.uses ?? {}, waiting: waitingSettings(values, state.uses), ...site };
 };
 
 export const actions: Actions = {
@@ -30,15 +32,24 @@ export const actions: Actions = {
 		} catch (error) {
 			return fail(400, { error: (error as Error).message });
 		}
-		const changed = CONFIG_FIELDS.filter((field) => before[field.key] !== values[field.key]).map((field) => `${field.key} ${before[field.key] || '(empty)'} → ${values[field.key] || '(empty)'}`);
-		if (!changed.length) return { message: 'Nothing changed.' };
-		await saveStaged('config.lua', content, staff.name, `Config: ${changed.join(', ')}`);
-		await audit(event, 'files.config', `Config: ${changed.join(', ')}`);
-		if (form.get('reload') !== 'on') return { message: `Saved: ${changed.join(', ')}. Goes live at the next server save.` };
-		await applyNow('config.lua', staff.name);
-		const result = await commandResult(await sendCommand('reload', staff.name, { target: 'config' }));
-		await audit(event, 'files.apply', 'Applied config.lua now (reload config)');
-		return result.status === 'failed' ? fail(400, { error: `Saved, but the reload failed: ${result.result}` }) : { message: `Live now: ${changed.join(', ')}.` };
+		const after = readConfig(content);
+		const fields = CONFIG_FIELDS.filter((field) => before[field.key] !== after[field.key]);
+		const changed = fields.map((field) => `${field.key} ${before[field.key] || '(empty)'} → ${after[field.key] || '(empty)'}`).join(', ');
+		if (fields.length) {
+			await saveStaged('config.lua', content, staff.name, `Config: ${changed}`);
+			await audit(event, 'files.config', `Config: ${changed}`);
+		}
+		if (form.get('when') !== 'now') return { message: fields.length ? `Saved for the next restart: ${changed}.` : 'Nothing changed.' };
+
+		// (also with nothing changed: an earlier save may still be waiting)
+		const applied = await applyFile(event, 'config.lua', staff.name);
+		if (applied.state === 'failed') return fail(400, { error: applied.message });
+		if (applied.state === 'waiting') return { warning: applied.message };
+		// what the server itself says it uses now
+		const waiting = waitingSettings(after, (await serverState()).uses);
+		if (!waiting.length) return { message: fields.length ? `Live on the server: ${changed}.` : 'The server uses these settings.' };
+		const labels = CONFIG_FIELDS.filter((field) => waiting.includes(field.key)).map((field) => field.label);
+		return { warning: `Saved. ${labels.join(' and ')} ${labels.length > 1 ? 'change' : 'changes'} when the server restarts; everything else is live.` };
 	},
 	site: async (event) => {
 		await requireStaff(event, 'files');

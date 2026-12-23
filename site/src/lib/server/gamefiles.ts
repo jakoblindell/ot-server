@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import luaparse from 'luaparse';
@@ -47,6 +48,17 @@ function author(name: string) {
 	};
 }
 
+/** Commits what is staged for commit; false when nothing changed */
+async function commitIfChanged(cwd: string, message: string, by: string) {
+	const nothing = await git(cwd, ['diff', '--cached', '--quiet']).then(
+		() => true,
+		() => false
+	);
+	if (nothing) return false;
+	await git(cwd, ['commit', '-q', '-m', message], author(by));
+	return true;
+}
+
 /** A path inside the repository, or null for anything that tries to leave it */
 export function safePath(file: string) {
 	const clean = path.posix.normalize(file.replace(/\\/g, '/')).replace(/^\/+/, '');
@@ -70,12 +82,25 @@ export async function startStatus() {
 		const lines = text.split('\n').filter(Boolean);
 		return {
 			started: lines.find((line) => line.startsWith('started='))?.slice(8) ?? '',
-			notes: lines.filter((line) => line.startsWith('note=')).map((line) => line.slice(5)),
-			clashes: lines.filter((line) => line.startsWith('clash=')).map((line) => line.slice(6))
+			notes: lines.filter((line) => line.startsWith('note=')).map((line) => line.slice(5))
 		};
 	} catch {
-		return { started: '', notes: [], clashes: [] };
+		return { started: '', notes: [] };
 	}
+}
+
+const clashFile = () => path.join(config.gameFiles, 'clashes');
+
+/** Files where a staff edit was kept over an update of the server image */
+export async function clashes() {
+	const text = await readFile(clashFile(), 'utf8').catch(() => '');
+	return text
+		.split('\n')
+		.filter(Boolean)
+		.map((line) => {
+			const [file, base, image] = line.split('\t');
+			return { file, base, image };
+		});
 }
 
 export async function listFiles() {
@@ -146,13 +171,7 @@ export async function saveStaged(file: string, content: string, by: string, mess
 		await mkdir(path.dirname(target), { recursive: true });
 		await writeFile(target, Buffer.from(content.replace(/\r\n/g, '\n'), 'latin1'));
 		await git(staged(), ['add', '--', clean]);
-		const nothing = await git(staged(), ['diff', '--cached', '--quiet']).then(
-			() => true,
-			() => false
-		);
-		if (nothing) return false;
-		await git(staged(), ['commit', '-q', '-m', message || `Edit ${clean}`], author(by));
-		return true;
+		return commitIfChanged(staged(), message || `Edit ${clean}`, by);
 	});
 }
 
@@ -211,6 +230,14 @@ export async function pendingChanges() {
 	return { files, commits };
 }
 
+/** How many files wait: ones the server can load now, and ones that need a restart */
+export async function pendingCount() {
+	const out = await git(staged(), ['diff', '--name-only', 'live', 'staged']).catch(() => '');
+	const files = out.split('\n').filter(Boolean);
+	const reloadable = files.filter((file) => reloadTypeFor(file)).length;
+	return { reloadable, restart: files.length - reloadable };
+}
+
 /** Takes a pending change back: the staged file becomes the live one again */
 export async function discard(file: string, by: string) {
 	const clean = safePath(file);
@@ -228,7 +255,7 @@ export async function discard(file: string, by: string) {
 
 /**
  * Which part of the server a file belongs to, for Game.reload; null when
- * the server has to restart (map, vocations, groups, ...).
+ * the server has to restart (map, groups, outfits, ...).
  */
 export function reloadTypeFor(file: string): string | null {
 	if (file === 'config.lua') return 'config';
@@ -244,6 +271,8 @@ export function reloadTypeFor(file: string): string | null {
 		[/^data\/movements\//, 'movements'],
 		[/^data\/npc\//, 'npcs'],
 		[/^data\/XML\/quests\.xml$/, 'quests'],
+		[/^data\/XML\/stages\.xml$/, 'stages'],
+		[/^data\/XML\/vocations\.xml$/, 'vocations'],
 		[/^data\/raids\//, 'raids'],
 		[/^data\/spells\//, 'spells'],
 		[/^data\/talkactions\//, 'talkactions'],
@@ -265,21 +294,52 @@ export async function applyNow(file: string, by: string) {
 		);
 		if (inStaged) await git(live(), ['checkout', 'staged', '--', clean]);
 		else await git(live(), ['rm', '-q', '--', clean]);
-		await git(live(), ['commit', '-q', '-m', `Apply now: ${clean}`], author(by));
+		await commitIfChanged(live(), `Apply now: ${clean}`, by);
 		// staged builds on live again (the same content: no conflict)
 		await git(staged(), ['merge', '-q', '--no-edit', 'live'], author(by));
 		return reload;
 	});
 }
 
-/** After a clash with new image files: keep the staff versions, or take the image's */
-export async function resolveImageClash(keep: 'ours' | 'image', by: string) {
+/** After clashes with new image files: keep the staff's lines, or take the image's */
+export async function resolveClashes(keep: 'ours' | 'image', by: string) {
 	return serial(async () => {
-		await git(staged(), ['merge', '-q', '--no-edit', '-X', keep === 'ours' ? 'ours' : 'theirs', '-m', `Merge the server image (${keep === 'ours' ? 'keeping our edits' : "taking the image's files"})`, 'image'], author(by));
+		const list = await clashes();
+		if (keep === 'image') {
+			const work = await mkdtemp(path.join(tmpdir(), 'clash-'));
+			try {
+				for (const { file, base, image } of list) {
+					// (Latin-1 on the way through keeps every byte)
+					const version = async (commit: string, name: string) => {
+						const { stdout } = await run('git', ['-c', 'safe.directory=*', 'show', `${commit}:${file}`], { cwd: staged(), encoding: 'latin1', maxBuffer: 32 * 1024 * 1024 }).catch(() => ({ stdout: null }));
+						if (stdout !== null) await writeFile(path.join(work, name), stdout, 'latin1');
+						return stdout;
+					};
+					const [ours, before, theirs] = [await version('staged', 'ours'), await version(base, 'base'), await version(image, 'image')];
+					if (theirs === null) {
+						await git(staged(), ['rm', '-q', '--ignore-unmatch', '--', file]);
+						continue;
+					}
+					if (ours !== null && before !== null) await git(work, ['merge-file', '--theirs', 'ours', 'base', 'image']);
+					const target = path.join(staged(), file);
+					await mkdir(path.dirname(target), { recursive: true });
+					await writeFile(target, await readFile(path.join(work, ours !== null && before !== null ? 'ours' : 'image')));
+					await git(staged(), ['add', '--', file]);
+				}
+			} finally {
+				await rm(work, { recursive: true, force: true });
+			}
+			await commitIfChanged(staged(), "Take the server image's lines in clashing files", by);
+		}
+		await rm(clashFile(), { force: true });
+		return list.map(({ file }) => file);
 	});
 }
 
-// config.lua as a form: these settings, with how to read and write them
+// config.lua as a form: these settings, with how to read and write them.
+// The server reports the values it uses (the same keys in
+// data/globalevents/scripts/admin_commands.lua). "restart": it reads the
+// setting only when it starts.
 
 export const CONFIG_FIELDS = [
 	{ key: 'motd', label: 'Message of the day', kind: 'text', hint: 'Shown when players log in, once for each new text. Empty: none' },
@@ -289,7 +349,7 @@ export const CONFIG_FIELDS = [
 	{ key: 'rateSkill', label: 'Skill rate', kind: 'number' },
 	{ key: 'rateMagic', label: 'Magic level rate', kind: 'number' },
 	{ key: 'rateLoot', label: 'Loot rate', kind: 'number' },
-	{ key: 'rateSpawn', label: 'Spawn rate', kind: 'number', hint: '0: by players online (minRateSpawn–maxRateSpawn)' },
+	{ key: 'rateSpawn', label: 'Respawn time (seconds)', kind: 'number', restart: true, hint: "0: each monster's own time, shorter with more players online. Any other number: every monster comes back after that many seconds" },
 	{ key: 'protectionLevel', label: 'Protection level', kind: 'number', hint: 'Players below it cannot be attacked by players' },
 	{ key: 'deathLosePercent', label: 'Death loss (%)', kind: 'number' },
 	{ key: 'kickIdlePlayerAfterMinutes', label: 'Kick idle players after (minutes)', kind: 'number' },
@@ -302,7 +362,7 @@ export const CONFIG_FIELDS = [
 	{ key: 'killsDayRedSkull', label: 'Kills a day for a red skull', kind: 'number' },
 	{ key: 'killsWeekRedSkull', label: 'Kills a week for a red skull', kind: 'number' },
 	{ key: 'killsMonthRedSkull', label: 'Kills a month for a red skull', kind: 'number' },
-	{ key: 'houseRentPeriod', label: 'House rent period', kind: 'choice', choices: ['daily', 'weekly', 'monthly', 'yearly', 'never'] }
+	{ key: 'houseRentPeriod', label: 'House rent period', kind: 'choice', choices: ['daily', 'weekly', 'monthly', 'yearly', 'never'], restart: true, hint: 'Rent is collected when the server starts' }
 ] as const;
 
 type ConfigValues = Record<string, string>;
@@ -333,8 +393,11 @@ export function writeConfig(content: string, values: ConfigValues) {
 		if (value === undefined) continue;
 		let literal: string;
 		if (field.kind === 'number') {
-			if (!/^-?\d+(\.\d+)?$/.test(value)) throw new Error(`${field.label}: enter a number`);
-			literal = value;
+			// (the server drops decimals: 1.5 would become 1)
+			if (!/^-?\d{1,9}$/.test(value)) throw new Error(`${field.label}: enter a whole number`);
+			const least = field.key === 'deathLosePercent' ? -1 : 0;
+			if (Number(value) < least) throw new Error(`${field.label}: enter ${least} or more`);
+			literal = String(Number(value));
 		} else if (field.kind === 'boolean') {
 			literal = value === 'true' ? 'true' : 'false';
 		} else if (field.kind === 'text') {

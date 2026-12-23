@@ -184,9 +184,13 @@ repository with two working copies: `live`, which the server runs, and
 `staged`, which the website edits. Every edit is a commit with the staff
 member's name, so each file has a history with diffs and restore.
 
-- Edits go live at the next server start, so at the daily server save
-  (Pending changes lists them). Files the server can reload (scripts,
-  monsters, NPCs, spells, items, config, ...) can go live at once.
+- "Save and use now" has the running server load the file (config, stages,
+  vocations, scripts, monsters, NPCs, spells, items, ...). "Save for the
+  next restart" waits for the next server start, at the latest the daily
+  server save. Files the server reads only when it starts (map, groups, ...)
+  always wait. What waits is shown on every admin page, with a button.
+- The server reports the settings it uses (table `site_server_state`), so
+  Config & rates shows where it still uses something else than what is saved.
 - Lua and XML are checked before saving; a file with a syntax error is not
   saved.
 - The rates are under Admin > Config & rates and can go live at once. For
@@ -196,8 +200,8 @@ member's name, so each file has a history with diffs and restore.
 - On every start `game-files.sh` also merges the files of a newly built
   server image into the volume, so `git pull && docker compose up -d
   --build` brings updates without losing staff edits. When an update and a
-  staff edit change the same lines, the update waits and Pending changes
-  asks whose version to keep.
+  staff edit change the same lines, the staff's lines stay, the
+  rest of the update goes live, and Pending changes asks whose lines to keep.
 - The maps (`*.otbm`) are not in the repository; they come from the image.
 - The repository is inside the volume, so backing up the volume (for
   example `docker run --rm -v sabrehaven_game-files:/f -v "$PWD":/out

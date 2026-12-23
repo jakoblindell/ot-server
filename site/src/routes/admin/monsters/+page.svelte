@@ -24,6 +24,7 @@
 	</div>
 </div>
 
+{#if form?.warning}<p class="flash warning" role="status">{form.warning}</p>{/if}
 {#if form?.message}<p class="flash" role="status">{form.message}</p>{/if}
 {#if form?.error}<p class="flash error" role="alert">{form.error}</p>{/if}
 

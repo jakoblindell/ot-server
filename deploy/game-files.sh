@@ -7,6 +7,8 @@
 #   $FILES/staged     what staff edit on the website; the difference to
 #                     live is the "pending changes"
 #   $FILES/status     the result of the last start, for the admin pages
+#   $FILES/clashes    files where a staff edit was kept over an image update:
+#                     path, commit both came from, image commit (tab between)
 #
 # Runs before every server start (run-server.sh), so also after every server
 # save:
@@ -14,9 +16,10 @@
 #   2. the files of the server image (a new build) are committed on the
 #      image branch and merged into live, so staff edits survive updates;
 #   3. staged catches up with live.
-# An image update that clashes with staff edits is left out (the server
-# starts with what it had); the clashing files are listed in the status file
-# and staff choose on the website whose version to keep.
+# Where an image update and a staff edit changed the same lines, the staff
+# edit stays and everything else of the update goes live. Those files are
+# listed in $FILES/clashes until staff choose on the website whose version to
+# keep.
 #
 # The map files (*.otbm, ~80 MB each) are not in git: they stay in the image
 # and are linked into live.
@@ -82,11 +85,33 @@ fi
 
 # New files from the server image
 commit_image
-if ! quiet git -C "$FILES/live" merge --no-edit -m "Server start: new files from the server image" image; then
-	clashing=$(git -C "$FILES/live" diff --name-only --diff-filter=U)
+merge_image() { quiet git -C "$FILES/live" merge --no-edit -m "Server start: new files from the server image" "$@" image; }
+unmerged() { git -C "$FILES/live" diff --name-only --diff-filter=U; }
+if ! merge_image; then
+	clashing=$(unmerged)
 	quiet git -C "$FILES/live" merge --abort
-	note "CONFLICT: new files from the server image clash with staff edits; choose on the website which to keep"
-	for file in $clashing; do status+=("clash=$file"); done
+	base=$(git -C "$FILES/live" merge-base live image)
+	new=$(git -C "$FILES/live" rev-parse image)
+	merged=1
+	if ! merge_image -X ours; then
+		# one side deleted a file the other changed: again the staff's way
+		unmerged | while read -r file; do
+			quiet git -C "$FILES/live" checkout HEAD -- "$file" || quiet git -C "$FILES/live" rm -qf -- "$file"
+		done
+		if ! quiet git -C "$FILES/live" commit --no-edit; then
+			quiet git -C "$FILES/live" merge --abort
+			merged=0
+		fi
+	fi
+	if [ -n "$clashing" ] && [ $merged = 1 ]; then
+		note "new files from the server image went live; staff edits were kept where both changed the same lines"
+		while read -r file; do
+			# an older clash of the same file keeps its older starting point
+			grep -qsF "$file	" "$FILES/clashes" || printf '%s\t%s\t%s\n' "$file" "$base" "$new" >> "$FILES/clashes"
+		done <<< "$clashing"
+	else
+		note "CONFLICT: the new files from the server image could not be merged; the server runs its older files"
+	fi
 fi
 
 quiet git -C "$FILES/staged" merge --no-edit live || {
@@ -105,8 +130,6 @@ fi
 {
 	echo "started=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 	echo "live=$(git -C "$FILES/live" rev-parse --short HEAD)"
-	for line in "${status[@]}"; do
-		case $line in clash=*) echo "$line" ;; *) echo "note=$line" ;; esac
-	done
+	for line in "${status[@]}"; do echo "note=$line"; done
 } > "$FILES/status"
 exit 0

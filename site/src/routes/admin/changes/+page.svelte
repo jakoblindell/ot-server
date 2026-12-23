@@ -15,19 +15,35 @@
 		<h1>Pending changes</h1>
 		<p>
 			{#if data.available}
-				Everything below goes live at the next server save ({data.serverSave}), when the server restarts. Files the server can
-				reload can go live now.
+				What is saved but not used by the server yet. Everything here goes live when the server restarts: now, or by itself at
+				the daily server save ({data.serverSave}).
 			{/if}
 		</p>
 	</div>
 </div>
 
+{#if form && 'warning' in form}<p class="flash warning" role="status">{form.warning}</p>{/if}
 {#if form?.message}<p class="flash" role="status">{form.message}</p>{/if}
 {#if form?.error}<p class="flash error" role="alert">{form.error}</p>{/if}
 
 {#if !data.available}
 	<p class="flash error">The game files are not set up yet: the server creates them on its first start.</p>
 {:else}
+	{#if data.clashes.length}
+		<section class="panel">
+			<div class="panel-head"><h2>An update changed the same lines as you</h2><span class="pill warn">{data.clashes.length}</span></div>
+			<div class="panel-body">
+				<p>
+					A new version of the server changed lines that staff had edited in <span class="mono">{data.clashes.join(', ')}</span>. The
+					server uses <strong>your</strong> lines, and the rest of the update.
+				</p>
+				<div class="row">
+					<form method="POST" action="?/resolve"><input type="hidden" name="keep" value="ours" /><button class="btn primary">Keep ours</button></form>
+					<form method="POST" action="?/resolve"><input type="hidden" name="keep" value="image" /><button class="btn">Take the update's lines</button></form>
+				</div>
+			</div>
+		</section>
+	{/if}
 	{#if data.start.started}
 		<section class="panel">
 			<div class="panel-head"><h2>Last server start</h2><span class="mono muted">{data.start.started}</span></div>
@@ -36,14 +52,6 @@
 					<ul class="notes">{#each data.start.notes as note, index (index)}<li class:bad={note.startsWith('CONFLICT')}>{note}</li>{/each}</ul>
 				{:else}
 					<p class="muted">Nothing to apply.</p>
-				{/if}
-				{#if data.start.clashes.length}
-					<p>New files from the server image clash with staff edits in: <span class="mono">{data.start.clashes.join(', ')}</span></p>
-					<div class="row">
-						<form method="POST" action="?/resolve"><input type="hidden" name="keep" value="ours" /><button class="btn">Keep our versions</button></form>
-						<form method="POST" action="?/resolve"><input type="hidden" name="keep" value="image" /><button class="btn">Take the image's versions</button></form>
-					</div>
-					<p class="muted small">Where only one side changed a line, both are kept either way. The choice goes live at the next server save.</p>
 				{/if}
 			</div>
 		</section>
@@ -61,8 +69,8 @@
 							<span class="spacer"></span>
 							<button class="btn small-btn" type="button" onclick={() => (open[file.path] = !open[file.path])}>{open[file.path] ? 'Hide' : 'Show'} diff</button>
 							{#if file.reload}
-								<form method="POST" action="?/apply"><input type="hidden" name="file" value={file.path} /><button class="btn small-btn primary">Apply now (reload {file.reload})</button></form>
-								{#if file.reload === 'monsters'}<span class="muted small">Creatures already on the map keep their old values until they respawn.</span>{/if}
+								<form method="POST" action="?/apply"><input type="hidden" name="file" value={file.path} /><button class="btn small-btn primary">Use now</button></form>
+								{#if file.reload === 'monsters'}<span class="muted small">Monsters already on the map keep their old values until they respawn.</span>{/if}
 							{:else}
 								<span class="muted small">needs a restart</span>
 							{/if}

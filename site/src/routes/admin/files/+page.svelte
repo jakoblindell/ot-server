@@ -28,7 +28,7 @@
 	<div>
 		<h1>Server files</h1>
 		<p>
-			Edits are versioned and go live at the next server save. Files the server can reload can go live at once. See
+			Every edit is kept in the history. What the server does not use yet is listed under
 			<a href="/admin/changes">Pending changes</a>.
 		</p>
 	</div>
@@ -40,6 +40,7 @@
 	{/if}
 </div>
 
+{#if form && 'warning' in form}<p class="flash warning" role="status">{form.warning}</p>{/if}
 {#if form?.message}<p class="flash" role="status">{form.message}</p>{/if}
 {#if form?.error}<p class="flash error" role="alert">{form.error}</p>{/if}
 
@@ -102,12 +103,14 @@
 					<div class="row bar">
 						<label class="stack grow">What changed (for the history) <input name="message" maxlength="200" /></label>
 						{#if data.reload}
-							<label class="check"><input type="checkbox" name="reload" /> Apply now (reload {data.reload})</label>
-							{#if data.reload === 'monsters'}<span class="muted small">Creatures already on the map keep their old values until they respawn.</span>{/if}
+							{#if data.reload === 'monsters'}<span class="muted small">Monsters already on the map keep their old values until they respawn.</span>{/if}
+							{#if data.reload === 'vocations'}<span class="muted small">Health, mana and capacity per level count for levels gained from now on.</span>{/if}
+							<button class="btn primary" name="when" value="now" disabled={!dirty}>Save and use now</button>
+							<button class="btn" name="when" value="later" disabled={!dirty}>Save for the next restart</button>
 						{:else}
-							<span class="muted small">Goes live at the next server save (needs a restart).</span>
+							<span class="muted small">The server reads this file only when it starts.</span>
+							<button class="btn primary" name="when" value="later" disabled={!dirty}>Save for the next restart</button>
 						{/if}
-						<button class="btn primary" type="submit" disabled={!dirty}>Save</button>
 					</div>
 				</form>
 			{/if}
