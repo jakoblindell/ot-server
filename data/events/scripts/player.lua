@@ -313,9 +313,7 @@ function Player:onGainExperience(source, exp, rawExp)
 	end
 
 	-- Apply experience stage multiplier
-	if (vocation:getId() > 0 or self:getLevel() < 8) then
-		exp = exp * Game.getExperienceStage(self:getLevel())
-	end
+	exp = exp * Game.getExperienceStage(self:getLevel())
 	
 	-- Stamina modifier
 	if configManager.getBoolean(configKeys.STAMINA_SYSTEM) then
