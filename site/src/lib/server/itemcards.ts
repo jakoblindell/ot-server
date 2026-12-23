@@ -14,6 +14,9 @@ const DEFAULT_KINDS = [
 	'amulets', 'rings', 'valuables', 'creature-products'
 ];
 
+// (nearly every creature drops coins: gold, platinum, crystal)
+const DEFAULT_ITEMS: [number, boolean][] = [[3031, false], [3035, false], [3043, false]];
+
 export type ItemCards = {
 	kinds: Set<string>;
 	/** item id -> shown or not, whatever its kind says */
@@ -32,7 +35,7 @@ export async function getItemCards(): Promise<ItemCards> {
 	} catch {
 		// (not our JSON: the defaults)
 	}
-	return { kinds: new Set(DEFAULT_KINDS), items: new Map() };
+	return { kinds: new Set(DEFAULT_KINDS), items: new Map(DEFAULT_ITEMS) };
 }
 
 export async function setItemCards(cards: ItemCards) {
