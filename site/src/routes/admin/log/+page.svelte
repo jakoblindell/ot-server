@@ -21,7 +21,7 @@
 	});
 
 	const shown = $derived((lines ?? []).filter((line) => !filter || line.toLowerCase().includes(filter.toLowerCase())));
-	const level = (line: string) => (/error|warning|failed/i.test(line) ? 'bad' : /logged in|online/i.test(line) ? 'ok' : '');
+	const level = (line: string) => (/\b(errors?|failed|exception|crash\w*|segfault)\b/i.test(line) ? 'bad' : /\bwarning\b/i.test(line) ? 'warn' : /logged in|online/i.test(line) ? 'ok' : '');
 </script>
 
 <svelte:head>
@@ -63,6 +63,10 @@
 		color: var(--a-bad-soft);
 	}
 
+	.log .warn {
+		color: var(--a-warn-soft);
+	}
+
 	.log .ok {
 		color: var(--a-ok);
 	}
@@ -72,6 +76,6 @@
 		align-items: center;
 		gap: 6px;
 		font-size: 14px;
-		min-height: 36px;
+		min-height: 38px;
 	}
 </style>

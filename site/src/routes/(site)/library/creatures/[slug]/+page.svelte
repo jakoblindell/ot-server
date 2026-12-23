@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Sprite from '$lib/components/Sprite.svelte';
 	let { data } = $props();
 	const c = $derived(data.creature);
 	// More bars for commoner loot (the page only gets the rarity)
@@ -17,7 +18,7 @@
 		<section class="card" aria-labelledby="c-h">
 			<div class="card-head"><h1 id="c-h">{c.name}</h1></div>
 			<div class="card-body intro">
-				<div class="figure">{#if data.image}<img src={data.image} alt="" />{/if}</div>
+				<div class="figure"><Sprite src={data.image} size={124} scale={2} /></div>
 				<div class="about">
 					{#if c.voices.length}<p class="voice">“{c.voices[0]}”</p>{/if}
 					<p class="tags">
@@ -44,7 +45,7 @@
 							{#each c.loot as item, i (i)}
 								<tr>
 									{#if item.id}
-										<td class="icon"><img src="/item/{item.id}.png" alt="" loading="lazy" /></td>
+										<td class="icon"><Sprite src="/item/{item.id}.png" /></td>
 										<td class="main"><a href="/library/items/{item.id}">{item.name}</a></td>
 										<td class="end">{item.amount}</td>
 										<td class="rarity more">
@@ -153,13 +154,6 @@
 		border-radius: 3px;
 	}
 
-	.figure img {
-		width: 100%;
-		height: 100%;
-		object-fit: contain;
-		padding: 8px;
-		image-rendering: pixelated;
-	}
 
 	.about {
 		flex: 1 1 280px;
@@ -221,16 +215,10 @@
 	}
 
 	.icon {
-		width: 44px;
+		width: 64px;
 		padding: 4px 8px;
 	}
 
-	.icon img {
-		width: 32px;
-		height: 32px;
-		object-fit: contain;
-		image-rendering: pixelated;
-	}
 
 	.rarity {
 		white-space: nowrap;
@@ -241,7 +229,7 @@
 	@media (max-width: 600px) {
 		.loot tr {
 			display: grid;
-			grid-template-columns: 44px 1fr auto;
+			grid-template-columns: 52px 1fr auto;
 			align-items: baseline;
 		}
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Sprite from '$lib/components/Sprite.svelte';
 	let { data } = $props();
 	let filter = $state('');
 	const shown = $derived(data.creatures.filter((creature) => !filter || creature.name.toLowerCase().includes(filter.toLowerCase())));
@@ -28,7 +29,7 @@
 				<tbody>
 					{#each shown as creature (creature.slug)}
 						<tr>
-							<td class="icon">{#if creature.image}<img src={creature.image} alt="" loading="lazy" />{/if}</td>
+							<td class="icon"><Sprite src={creature.image} size={48} /></td>
 							<td class="main"><a href="/library/creatures/{creature.slug}">{creature.name}</a></td>
 							<td class="num end">{creature.health}</td>
 							<td class="num more" data-label="Experience">{creature.experience}</td>
@@ -88,7 +89,7 @@
 	}
 
 	.icon {
-		width: 44px;
+		width: 64px;
 		padding: 4px 8px;
 	}
 
@@ -96,7 +97,7 @@
 		/* The picture beside both lines */
 		tr {
 			display: grid !important;
-			grid-template-columns: 44px 1fr auto;
+			grid-template-columns: 52px 1fr auto;
 			align-items: baseline;
 		}
 
@@ -115,10 +116,4 @@
 		}
 	}
 
-	.icon img {
-		width: 36px;
-		height: 36px;
-		object-fit: contain;
-		image-rendering: pixelated;
-	}
 </style>

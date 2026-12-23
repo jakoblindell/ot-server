@@ -1,4 +1,5 @@
 <script lang="ts">
+	import RemoveButton from './RemoveButton.svelte';
 	import type { MonsterNode } from '$lib/monster';
 	import AttrRows from './AttrRows.svelte';
 	import NodeEditor from './NodeEditor.svelte';
@@ -36,7 +37,7 @@
 			<li>
 				<div class="entry-head">
 					<span class="tag">&lt;{entry.child.tag}&gt;</span>
-					<button type="button" class="btn small-btn danger" onclick={() => remove(entry.index)}>Remove</button>
+					<RemoveButton what="this entry" onremove={() => remove(entry.index)} />
 				</div>
 				<NodeEditor bind:node={node.children[entry.index]} {labels} {choices} />
 			</li>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Sprite from '$lib/components/Sprite.svelte';
 	import { scrollRow } from '$lib/scrollrow';
 	let { data } = $props();
 	const vocations = ['', 'Knight', 'Paladin', 'Sorcerer', 'Druid'];
@@ -35,7 +36,7 @@
 							{#each group.spells as spell, i (i)}
 								<tr id={encodeURIComponent(spell.name)}>
 									<td class="main">
-										{#if spell.runeId}<img class="rune" src="/item/{spell.runeId}.png" alt="" loading="lazy" />{/if}
+										{#if spell.runeId}<Sprite src="/item/{spell.runeId}.png" size={32} />{/if}
 										<strong>{spell.name}</strong>
 										{#if spell.itemName && spell.kind === 'conjure'}<span class="muted"> → {spell.conjureCount > 1 ? `${spell.conjureCount}× ` : ''}{spell.itemName}</span>{/if}
 									</td>
@@ -123,13 +124,6 @@
 		text-align: right;
 	}
 
-	.rune {
-		width: 24px;
-		height: 24px;
-		vertical-align: middle;
-		image-rendering: pixelated;
-		margin-right: 6px;
-	}
 
 	.muted {
 		color: var(--paper-muted);

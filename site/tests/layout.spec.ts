@@ -87,6 +87,7 @@ const PAGES: Record<Visitor, string[]> = {
 		'/admin/backups',
 		'/admin/changes',
 		'/admin/config',
+		'/admin/levels',
 		'/admin/files',
 		'/admin/files?file=data%2FXML%2Fcommands.xml',
 		'/admin/library',

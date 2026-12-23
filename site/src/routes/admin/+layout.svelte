@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { askFirst } from '$lib/ask.svelte';
+	import AskDialog from '$lib/components/admin/AskDialog.svelte';
 	import { page } from '$app/state';
 	import { scrollRow } from '$lib/scrollrow';
 	import './admin.css';
@@ -16,6 +18,7 @@
 				{ href: '/admin/library', label: 'Library', show: data.staff.can.files },
 				{ href: '/admin/changes', label: 'Pending changes', show: data.staff.can.files },
 				{ href: '/admin/config', label: 'Config & rates', show: data.staff.can.files },
+				{ href: '/admin/levels', label: 'Experience & vocations', show: data.staff.can.files },
 				{ href: '/admin/backups', label: 'Backups', show: data.staff.can.server }
 			]
 		},
@@ -88,9 +91,7 @@
 						<form
 							method="POST"
 							action="/admin/changes?/restart"
-							onsubmit={(event) => {
-								if (!confirm('Restart the server in 5 minutes? Players see a warning first.')) event.preventDefault();
-							}}
+							use:askFirst={{ title: 'Restart the server in 5 minutes?', text: 'Players see a warning first.', button: 'Restart' }}
 						>
 							<input type="hidden" name="minutes" value="5" /><button class="btn">Restart in 5 minutes</button>
 						</form>
@@ -101,4 +102,5 @@
 			{@render children()}
 		</main>
 	</div>
+	<AskDialog />
 </div>

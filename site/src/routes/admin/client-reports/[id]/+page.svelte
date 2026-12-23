@@ -23,50 +23,57 @@
 {#if form?.error}<p class="flash error" role="alert">{form.error}</p>{/if}
 
 <section class="panel">
-	<h2>Problem</h2>
+	<div class="panel-head"><h2>Problem</h2></div>
+	<div class="panel-body">
 	<p class="text">{report.text || '(no text)'}</p>
 	{#if report.status === 'open'}
 		<form method="POST" action="?/close" class="row">
-			<input name="outcome" placeholder="What was done" maxlength="255" />
+			<input name="outcome" class="outcome" placeholder="What was done" maxlength="255" />
 			<button class="btn">Close</button>
 		</form>
 	{/if}
+	</div>
 </section>
 
 {#if report.screenshot}
 	<section class="panel">
-		<h2>Screenshot</h2>
+	<div class="panel-head"><h2>Screenshot</h2></div>
+	<div class="panel-body">
 		<a href="/admin/client-reports/{report.id}/screenshot" target="_blank" rel="noopener">
 			<img src="/admin/client-reports/{report.id}/screenshot" alt="The player's screen when the report was sent" />
 		</a>
-	</section>
+		</div>
+</section>
 {/if}
 
 <section class="panel">
-	<h2>Device, client and UI</h2>
+	<div class="panel-head"><h2>Device and client</h2></div>
+	<div class="panel-body">
 	<pre>{report.info}</pre>
+	</div>
 </section>
 
 <section class="panel">
-	<h2>Client log</h2>
+	<div class="panel-head"><h2>Client log</h2></div>
+	<div class="panel-body">
 	<pre>{report.logs || '(empty)'}</pre>
+	</div>
 </section>
 
 <style>
-	section {
-		padding: 14px 16px;
-	}
-	h2 {
-		margin: 0 0 10px;
-	}
 	.text {
+		margin: 0 0 12px;
 		white-space: pre-wrap;
+	}
+	.outcome {
+		flex: 0 1 360px;
 	}
 	img {
 		max-width: 100%;
 		border: 1px solid var(--a-line);
 	}
 	pre {
+		margin: 0;
 		max-height: 480px;
 		overflow: auto;
 		font-size: 12px;

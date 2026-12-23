@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Sprite from '$lib/components/Sprite.svelte';
 	import { scrollRow } from '$lib/scrollrow';
 	let { data } = $props();
 	const kinds = [
@@ -46,7 +47,7 @@
 					<ul class="results">
 						{#each data.results as result, i (i)}
 							<li>
-								<span class="icon">{#if result.image}<img src={result.image} alt="" loading="lazy" />{/if}</span>
+								<span class="icon"><Sprite src={result.image} /></span>
 								<span class="text"><a href={result.href}>{result.name}</a><span class="detail">{result.detail}</span></span>
 								<span class="tag pixel" style:background={colors[result.kind]}>{labels[result.kind]}</span>
 							</li>
@@ -145,11 +146,6 @@
 		border-radius: 3px;
 	}
 
-	.icon img {
-		max-width: 36px;
-		max-height: 36px;
-		image-rendering: pixelated;
-	}
 
 	.text {
 		flex: 1;

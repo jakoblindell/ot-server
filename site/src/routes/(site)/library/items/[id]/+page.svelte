@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Sprite from '$lib/components/Sprite.svelte';
 	let { data } = $props();
 	const name = $derived(data.item.name.replace(/^(a|an|some|the) /, '').replace(/^\w/, (letter) => letter.toUpperCase()));
 </script>
@@ -12,7 +13,7 @@
 	<section class="card">
 		<div class="card-head"><h1>{name}</h1></div>
 		<div class="card-body intro">
-			<div class="figure"><img src="/item/{data.item.id}.png" alt="" /></div>
+			<div class="figure"><Sprite src="/item/{data.item.id}.png" size={92} scale={2} /></div>
 			<div>
 				{#if data.item.description}<p class="description">{data.item.description}</p>{/if}
 				<dl>
@@ -73,13 +74,6 @@
 		border-radius: 3px;
 	}
 
-	.figure img {
-		width: 100%;
-		height: 100%;
-		object-fit: contain;
-		padding: 12px;
-		image-rendering: pixelated;
-	}
 
 	.description {
 		font-style: italic;
