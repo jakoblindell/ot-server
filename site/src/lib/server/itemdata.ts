@@ -3,6 +3,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { config } from './config';
+import { itemCardShown } from './itemcards';
 import { getHiddenItems } from './itemcatalog';
 import { getLibrary } from './library';
 import { readNpcTrades } from './npctrades';
@@ -21,6 +22,8 @@ import { getStatusRates } from './status';
 // sell: NPCs that pay this for one (you sell to them); buy: NPCs that ask
 // this for one (you buy from them). npc/creature/rarity are indexes into the
 // lists ("rarities": Always, Common, ...); drop chances never leave the server.
+// "x":1 on an item: its card in the game leaves out who trades and drops it
+// (Admin > Library); the loot lists and the hunt tracker still use them.
 
 type Trade = [number, number];
 type ItemEntry = {
@@ -36,6 +39,8 @@ type ItemEntry = {
 	drop?: Trade[];
 	/** a fixed value (coins) */
 	v?: number;
+	/** the item card leaves out who trades and drops it */
+	x?: 1;
 };
 type ItemData = {
 	version: string;
@@ -137,6 +142,13 @@ async function build(): Promise<Built> {
 			.map((drop) => [index(data.creatures, drop.name), drop.tier] as Trade);
 	}
 	data.rarities = [...RARITIES];
+
+	const shown = await itemCardShown();
+	for (const [id, entry] of Object.entries(data.items)) {
+		// (a vial's trades depend on what is in it, but follow the vial)
+		const lines = entry.sell || entry.buy || entry.drop || Object.keys(data.fluids).some((key) => key.startsWith(`${id}:`));
+		if (lines && !shown(Number(id))) entry.x = 1;
+	}
 
 	const body = JSON.stringify(data);
 	const version = createHash('sha256').update(body).digest('hex').slice(0, 12);

@@ -2,6 +2,8 @@
 	import Sprite from '$lib/components/Sprite.svelte';
 	import { cardLabels } from '$lib/cardlabels';
 	let { data, form } = $props();
+
+	const groups = $derived(['Equipment', 'Weapons', 'Others'].map((name) => ({ name, kinds: data.kinds.filter((kind) => kind.group === name) })));
 </script>
 
 <svelte:head>
@@ -33,6 +35,59 @@
 			<button class="btn primary">Save</button>
 		</form>
 		<p class="muted">Rarer drops show as “Unknown” on a creature's page. Single drops can be hidden in the <a href="/admin/monsters">monster editor</a> (“Players see”).</p>
+	</div>
+</section>
+
+<section class="panel">
+	<div class="panel-head"><h2>Item cards in the game</h2></div>
+	<div class="panel-body">
+		<p class="muted">Which items show “Sell to”, “Buy from” and “Dropped by” when a player points at them. The library on the website always shows it.</p>
+		<form method="post" action="?/cardKinds" class="kinds-form">
+			{#each groups as group (group.name)}
+				<fieldset>
+					<legend>{group.name}</legend>
+					<div class="kinds">
+						{#each group.kinds as kind (kind.slug)}
+							<label class="kind">
+								<input type="checkbox" name="kind" value={kind.slug} checked={kind.shown} />
+								<Sprite src="/item/{kind.icon}.png" />
+								<span>{kind.name} <small class="muted">{kind.count}</small></span>
+							</label>
+						{/each}
+					</div>
+				</fieldset>
+			{/each}
+			<div><button class="btn primary">Save</button></div>
+		</form>
+		<h3>Single items</h3>
+		<p class="muted">Items that differ from their kind.</p>
+		<form method="post" action="?/cardItem" class="row">
+			<label class="stack">Item (name or id) <input name="item" list="all-items" required autocomplete="off" /></label>
+			<label class="stack">
+				Show the lines
+				<select name="shown">
+					<option value="yes">Always</option>
+					<option value="no">Never</option>
+				</select>
+			</label>
+			<button class="btn">Add</button>
+		</form>
+		{#if data.exceptions.length}
+			<table class="cards" use:cardLabels>
+				<tbody>
+					{#each data.exceptions as item (item.id)}
+						<tr>
+							<td><Sprite src="/item/{item.id}.png" /></td>
+							<td>{item.name}</td>
+							<td class="muted">{item.shown ? 'Always' : 'Never'}</td>
+							<td>
+								<form method="post" action="?/cardItemRemove"><input type="hidden" name="id" value={item.id} /><button class="btn small-btn">Like its kind</button></form>
+							</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		{/if}
 	</div>
 </section>
 
@@ -81,5 +136,37 @@
 	}
 	td {
 		vertical-align: middle;
+	}
+	h3 {
+		margin: 8px 0 0;
+		font-size: 15px;
+	}
+	.kinds-form {
+		display: grid;
+		gap: 16px;
+	}
+	fieldset {
+		min-width: 0;
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+	legend {
+		margin-bottom: 6px;
+		padding: 0;
+		color: var(--a-muted);
+		font-size: 13px;
+	}
+	.kinds {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+		gap: 2px 12px;
+	}
+	.kind {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 40px;
+		cursor: pointer;
 	}
 </style>
