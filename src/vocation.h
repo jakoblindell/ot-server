@@ -121,6 +121,10 @@ class Vocations
 {
 	public:
 		bool loadFromXml();
+		// Reads the file again. Players and items keep pointers to the vocations,
+		// so each one is updated in place; one that is gone from the file stays
+		// until the next restart.
+		bool reload();
 
 		Vocation* getVocation(uint16_t id);
 		int32_t getVocationId(const std::string& name) const;

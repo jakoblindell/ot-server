@@ -47,6 +47,8 @@ export const RELOAD_TYPES = [
 	'quests',
 	'raids',
 	'spells',
+	'stages',
 	'talkactions',
+	'vocations',
 	'weapons'
 ] as const;

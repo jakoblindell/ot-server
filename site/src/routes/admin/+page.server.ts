@@ -33,6 +33,7 @@ async function run(event: Parameters<Actions[string]>[0], command: CommandName, 
 	const id = await sendCommand(command, staff.name, args);
 	await audit(event, `server.${command}`, describe);
 	const result = await commandResult(id);
+	if (result.status === 'pending') return fail(503, { error: `${describe}: the server does not answer right now. It does this as soon as it is running.` });
 	return result.status === 'failed' ? fail(400, { error: `${describe}: ${result.result}` }) : { message: `${describe}: ${result.result}` };
 }
 

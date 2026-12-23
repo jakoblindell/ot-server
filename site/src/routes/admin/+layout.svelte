@@ -74,6 +74,30 @@
 			</div>
 		</nav>
 		<main class="content">
+			{#if data.serverSilent}
+				<p class="flash error">The game server is not running, or it is starting. Saved changes are used as soon as it is up.</p>
+			{/if}
+			{#if data.pending.reloadable + data.pending.restart}
+				{@const count = data.pending.reloadable + data.pending.restart}
+				<div class="flash warning waiting-bar">
+					<span>{count} saved {count === 1 ? 'file is' : 'files are'} not used by the server yet.</span>
+					{#if data.pending.reloadable}
+						<form method="POST" action="/admin/changes?/applyAll"><button class="btn primary">Use now{data.pending.restart ? ` (${data.pending.reloadable})` : ''}</button></form>
+					{/if}
+					{#if data.pending.restart && data.staff.can.server}
+						<form
+							method="POST"
+							action="/admin/changes?/restart"
+							onsubmit={(event) => {
+								if (!confirm('Restart the server in 5 minutes? Players see a warning first.')) event.preventDefault();
+							}}
+						>
+							<input type="hidden" name="minutes" value="5" /><button class="btn">Restart in 5 minutes</button>
+						</form>
+					{/if}
+					{#if page.url.pathname !== '/admin/changes'}<a href="/admin/changes">See what</a>{/if}
+				</div>
+			{/if}
 			{@render children()}
 		</main>
 	</div>

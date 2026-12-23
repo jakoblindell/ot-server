@@ -24,6 +24,24 @@
 #include "pugicast.h"
 #include "tools.h"
 
+bool Vocations::reload()
+{
+	Vocations fresh;
+	if (!fresh.loadFromXml() || fresh.vocationsMap.empty()) {
+		return false;
+	}
+
+	for (auto& it : fresh.vocationsMap) {
+		auto existing = vocationsMap.find(it.first);
+		if (existing != vocationsMap.end()) {
+			existing->second = std::move(it.second);
+		} else {
+			vocationsMap.emplace(it.first, std::move(it.second));
+		}
+	}
+	return true;
+}
+
 bool Vocations::loadFromXml()
 {
 	pugi::xml_document doc;

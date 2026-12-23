@@ -4267,43 +4267,61 @@ bool Game::loadExperienceStages()
 		return false;
 	}
 
+	// also a reload: a stage that is gone from the file must not stay
+	stages.clear();
+	lastStageLevel = 0;
+	useLastStageLevel = false;
+	stagesEnabled = false;
+
 	for (auto stageNode : doc.child("stages").children()) {
 		if (strcasecmp(stageNode.name(), "config") == 0) {
 			stagesEnabled = stageNode.attribute("enabled").as_bool();
-		} else {
-			uint32_t minLevel, maxLevel, multiplier;
-
-			pugi::xml_attribute minLevelAttribute = stageNode.attribute("minlevel");
-			if (minLevelAttribute) {
-				minLevel = pugi::cast<uint32_t>(minLevelAttribute.value());
-			} else {
-				minLevel = 1;
-			}
-
-			pugi::xml_attribute maxLevelAttribute = stageNode.attribute("maxlevel");
-			if (maxLevelAttribute) {
-				maxLevel = pugi::cast<uint32_t>(maxLevelAttribute.value());
-			} else {
-				maxLevel = 0;
-				lastStageLevel = minLevel;
-				useLastStageLevel = true;
-			}
-
-			pugi::xml_attribute multiplierAttribute = stageNode.attribute("multiplier");
-			if (multiplierAttribute) {
-				multiplier = pugi::cast<uint32_t>(multiplierAttribute.value());
-			} else {
-				multiplier = 1;
-			}
-
-			if (useLastStageLevel) {
-				stages[lastStageLevel] = multiplier;
-			} else {
-				for (uint32_t i = minLevel; i <= maxLevel; ++i) {
-					stages[i] = multiplier;
-				}
-			}
+			continue;
 		}
+
+		uint32_t minLevel = stageNode.attribute("minlevel").as_uint(1);
+		uint32_t multiplier = stageNode.attribute("multiplier").as_uint(1);
+		pugi::xml_attribute maxLevelAttribute = stageNode.attribute("maxlevel");
+		if (!maxLevelAttribute) {
+			lastStageLevel = minLevel;
+			useLastStageLevel = true;
+			stages[minLevel] = multiplier;
+			continue;
+		}
+
+		uint32_t maxLevel = std::min<uint32_t>(maxLevelAttribute.as_uint(), std::numeric_limits<uint16_t>::max());
+		for (uint32_t level = minLevel; level <= maxLevel; ++level) {
+			stages[level] = multiplier;
+		}
+	}
+	return true;
+}
+
+bool Game::loadWorldType()
+{
+	const std::string name = asLowerCaseString(g_config.getString(ConfigManager::WORLD_TYPE));
+	if (name == "pvp") {
+		setWorldType(WORLD_TYPE_PVP);
+	} else if (name == "no-pvp") {
+		setWorldType(WORLD_TYPE_NO_PVP);
+	} else if (name == "pvp-enforced") {
+		setWorldType(WORLD_TYPE_PVP_ENFORCED);
+	} else {
+		return false;
+	}
+	return true;
+}
+
+bool Game::reloadVocations()
+{
+	if (!g_vocations.reload()) {
+		return false;
+	}
+
+	for (const auto& it : players) {
+		it.second->updateFoodRegeneration();
+		it.second->sendStats();
+		it.second->sendSkills();
 	}
 	return true;
 }
@@ -4761,7 +4779,7 @@ bool Game::reload(ReloadTypes_t reloadType)
 	switch (reloadType) {
 	case RELOAD_TYPE_ACTIONS: return g_actions->reload();
 	case RELOAD_TYPE_CHAT: return g_chat->load();
-	case RELOAD_TYPE_CONFIG: return g_config.reload();
+	case RELOAD_TYPE_CONFIG: return g_config.reload() && loadWorldType();
 	case RELOAD_TYPE_CREATURESCRIPTS: return g_creatureEvents->reload();
 	case RELOAD_TYPE_EVENTS: return g_events->load();
 	case RELOAD_TYPE_GLOBALEVENTS: return g_globalEvents->reload();
@@ -4788,7 +4806,9 @@ bool Game::reload(ReloadTypes_t reloadType)
 		return true;
 	}
 
+	case RELOAD_TYPE_STAGES: return loadExperienceStages();
 	case RELOAD_TYPE_TALKACTIONS: return g_talkActions->reload();
+	case RELOAD_TYPE_VOCATIONS: return reloadVocations();
 
 	default: {
 		if (!g_spells->reload()) {
@@ -4804,6 +4824,9 @@ bool Game::reload(ReloadTypes_t reloadType)
 
 		g_actions->reload();
 		g_config.reload();
+		loadWorldType();
+		loadExperienceStages();
+		reloadVocations();
 		g_creatureEvents->reload();
 		g_monsters.reload();
 		g_moveEvents->reload();

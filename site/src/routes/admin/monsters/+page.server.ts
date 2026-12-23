@@ -1,6 +1,6 @@
 import { fail } from '@sveltejs/kit';
-import { commandResult, sendCommand } from '$lib/server/commands';
-import { applyNow, available, checkContent, readStaged, safePath, saveStaged } from '$lib/server/gamefiles';
+import { applyFile } from '$lib/server/apply';
+import { available, checkContent, readStaged, safePath, saveStaged } from '$lib/server/gamefiles';
 import { getLibrary } from '$lib/server/library';
 import { cleanNode, listMonsters, parseMonster, writeMonster } from '$lib/server/monsters';
 import { audit, requireStaff } from '$lib/server/staff';
@@ -65,13 +65,11 @@ export const actions: Actions = {
 		const changed = await saveStaged(file, content, staff.name, message || `Edit monster ${file}`);
 		if (!changed) return { message: 'No changes to save.' };
 		await audit(event, 'files.edit', `Edited ${file} (monster editor)${message ? `: ${message}` : ''}`);
-		if (form.get('reload') !== 'on') return { message: `Saved. The change goes live at the next server save.` };
+		if (form.get('when') !== 'now') return { message: 'Saved for the next restart.' };
 
-		await applyNow(file, staff.name);
-		const result = await commandResult(await sendCommand('reload', staff.name, { target: 'monsters' }));
-		await audit(event, 'files.apply', `Applied ${file} now (reload monsters)`);
-		return result.status === 'failed'
-			? fail(400, { error: `Saved and applied, but the reload failed: ${result.result}` })
-			: { message: `Saved and live (${result.result}). Monsters already on the map keep their old values until they respawn.` };
+		const applied = await applyFile(event, file, staff.name);
+		if (applied.state === 'failed') return fail(400, { error: applied.message });
+		if (applied.state === 'waiting') return { warning: applied.message };
+		return { message: `${applied.message} Monsters already on the map keep their old values until they respawn.` };
 	}
 };

@@ -129,10 +129,10 @@
 
 	<div class="row bar">
 		<label class="stack grow">What changed (for the history) <input name="message" maxlength="200" /></label>
-		<label class="check"><input type="checkbox" name="reload" /> Apply now (reload monsters)</label>
-		<button class="btn primary" disabled={!dirty}>Save</button>
+		<button class="btn primary" name="when" value="now" disabled={!dirty}>Save and use now</button>
+		<button class="btn" name="when" value="later" disabled={!dirty}>Save for the next restart</button>
 	</div>
-	<p class="muted small">Saved changes go live at the next server save, or now with "Apply now". Monsters already on the map keep their old values until they respawn.</p>
+	<p class="muted small">Monsters already on the map keep their old values until they respawn.</p>
 </form>
 
 <style>

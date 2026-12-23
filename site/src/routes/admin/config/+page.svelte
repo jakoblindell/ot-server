@@ -1,10 +1,11 @@
 <script lang="ts">
 	let { data, form } = $props();
 
-	type Field = { key: string; label: string; kind: string; choices?: readonly string[]; hint?: string };
+	type Field = { key: string; label: string; kind: string; choices?: readonly string[]; hint?: string; restart?: boolean };
+	const shown = (value: string) => (value === 'true' ? 'on' : value === 'false' ? 'off' : value || '(empty)');
 </script>
 
-{#snippet inputs(fields: readonly Field[], values: Record<string, string>)}
+{#snippet inputs(fields: readonly Field[], values: Record<string, string>, uses: Record<string, string> = {}, waiting: string[] = [])}
 	{#each fields as field (field.key)}
 		<label class="stack">
 			<span>{field.label} <span class="mono key">{field.key}</span></span>
@@ -20,6 +21,11 @@
 				<input name={field.key} value={values[field.key] ?? ''} inputmode={field.kind === 'number' ? 'decimal' : undefined} />
 			{/if}
 			{#if field.hint}<span class="hint">{field.hint}</span>{/if}
+			{#if waiting.includes(field.key)}
+				<span class="waiting">The server still uses {shown(uses[field.key])}{field.restart ? ' until it restarts' : ''}</span>
+			{:else if field.restart}
+				<span class="hint">Changes when the server restarts</span>
+			{/if}
 		</label>
 	{/each}
 {/snippet}
@@ -39,6 +45,7 @@
 	</div>
 </div>
 
+{#if form?.warning}<p class="flash warning" role="status">{form.warning}</p>{/if}
 {#if form?.message}<p class="flash" role="status">{form.message}</p>{/if}
 {#if form?.error}<p class="flash error" role="alert">{form.error}</p>{/if}
 
@@ -48,14 +55,13 @@
 	<form method="POST" action="?/game" class="panel">
 		<div class="panel-head"><h2>Game</h2></div>
 		<div class="panel-body fields">
-			{@render inputs(data.fields, data.values)}
+			{@render inputs(data.fields, data.values, data.uses, data.waiting)}
 		</div>
 		<div class="panel-body row bar">
-			<label class="check"><input type="checkbox" name="reload" /> Apply now (reload config)</label>
-			<button class="btn primary" type="submit">Save</button>
+			<button class="btn primary" name="when" value="now">Save and use now</button>
+			<button class="btn" name="when" value="later">Save for the next restart</button>
 		</div>
 	</form>
-	<p class="muted">Without "apply now", changes go live at the next server save. Some settings (world type, max players) only take full effect after a restart.</p>
 {/if}
 
 <form method="POST" action="?/site" class="panel">
@@ -97,10 +103,8 @@
 		align-items: center;
 	}
 
-	.check {
-		display: flex;
-		align-items: center;
-		gap: 6px;
-		font-size: 14px;
+	.waiting {
+		font-size: 12px;
+		color: var(--a-warn-soft);
 	}
 </style>

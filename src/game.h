@@ -471,6 +471,8 @@ class Game
 		}
 
 		bool loadExperienceStages();
+		bool loadWorldType();
+		bool reloadVocations();
 		// data/XML/stages.xml enables the stages, and config.lua's
 		// experienceStages has not switched them off: rateExp applies then
 		bool hasExperienceStages() const;

@@ -500,6 +500,19 @@
 	background: var(--a-bad-bg);
 }
 
+.admin .flash.warning {
+	border-color: var(--a-warn-line);
+	color: var(--a-warn-soft);
+	background: #221c0e;
+}
+
+.admin .waiting-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+}
+
 .admin .danger-zone {
 	border: 1px solid var(--a-bad-line);
 	border-radius: 8px;

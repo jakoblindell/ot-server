@@ -1,6 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit';
-import { commandResult, sendCommand } from '$lib/server/commands';
-import { applyNow, available, checkContent, commitDiff, discard, history, listFiles, readStaged, reloadTypeFor, restore, safePath, saveStaged } from '$lib/server/gamefiles';
+import { applyFile } from '$lib/server/apply';
+import { available, checkContent, commitDiff, discard, history, listFiles, readStaged, reloadTypeFor, restore, safePath, saveStaged } from '$lib/server/gamefiles';
 import { audit, requireStaff } from '$lib/server/staff';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -30,7 +30,6 @@ export const actions: Actions = {
 		const file = safePath(String(form.get('file') ?? ''));
 		const content = String(form.get('content') ?? '');
 		const message = String(form.get('message') ?? '').trim().slice(0, 200);
-		const reloadNow = form.get('reload') === 'on';
 		if (!file) return fail(400, { error: 'No file.' });
 		const problem = checkContent(file, content);
 		if (problem) return fail(400, { error: `Not saved: ${problem}`, content });
@@ -42,13 +41,10 @@ export const actions: Actions = {
 		}
 		if (!changed) return { message: 'No changes to save.' };
 		await audit(event, 'files.edit', `Edited ${file}${message ? `: ${message}` : ''}`);
-		if (!reloadNow) return { message: `Saved. ${file} goes live at the next server save.` };
-		const reload = await applyNow(file, staff.name);
-		const result = await commandResult(await sendCommand('reload', staff.name, { target: reload }));
-		await audit(event, 'files.apply', `Applied ${file} now (reload ${reload})`);
-		return result.status === 'failed'
-			? fail(400, { error: `Saved and applied, but the reload failed: ${result.result}` })
-			: { message: `Saved and live: ${result.result}.` };
+		if (form.get('when') !== 'now' || !reloadTypeFor(file)) return { message: `Saved. The server uses ${file} from its next restart.` };
+		const applied = await applyFile(event, file, staff.name);
+		if (applied.state === 'failed') return fail(400, { error: applied.message });
+		return applied.state === 'waiting' ? { warning: applied.message } : { message: applied.message };
 	},
 	create: async (event) => {
 		const staff = await requireStaff(event, 'files');

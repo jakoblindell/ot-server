@@ -20,7 +20,9 @@ local reloadTypes = {
 	quests = RELOAD_TYPE_QUESTS,
 	raids = RELOAD_TYPE_RAIDS,
 	spells = RELOAD_TYPE_SPELLS,
+	stages = RELOAD_TYPE_STAGES,
 	talkactions = RELOAD_TYPE_TALKACTIONS,
+	vocations = RELOAD_TYPE_VOCATIONS,
 	weapons = RELOAD_TYPE_WEAPONS,
 }
 
@@ -120,19 +122,87 @@ local function finish(id, ok, result)
 		db.escapeString(ok and "done" or "failed"), db.escapeString(tostring(result):sub(1, 255)), id))
 end
 
+-- The settings of the config page (CONFIG_FIELDS in
+-- site/src/lib/server/gamefiles.ts), as the server uses them: the website
+-- shows where they differ from what staff saved
+local worldTypes = {
+	[WORLD_TYPE_NO_PVP] = "no-pvp",
+	[WORLD_TYPE_PVP] = "pvp",
+	[WORLD_TYPE_PVP_ENFORCED] = "pvp-enforced",
+}
+
+local settings = {
+	{"motd", configManager.getString, configKeys.MOTD},
+	{"experienceStages", configManager.getBoolean, configKeys.EXPERIENCE_STAGES},
+	{"rateExp", configManager.getNumber, configKeys.RATE_EXPERIENCE},
+	{"rateSkill", configManager.getNumber, configKeys.RATE_SKILL},
+	{"rateMagic", configManager.getNumber, configKeys.RATE_MAGIC},
+	{"rateLoot", configManager.getNumber, configKeys.RATE_LOOT},
+	{"rateSpawn", configManager.getNumber, configKeys.RATE_SPAWN},
+	{"protectionLevel", configManager.getNumber, configKeys.PROTECTION_LEVEL},
+	{"deathLosePercent", configManager.getNumber, configKeys.DEATH_LOSE_PERCENT},
+	{"kickIdlePlayerAfterMinutes", configManager.getNumber, configKeys.KICK_AFTER_MINUTES},
+	{"maxPlayers", configManager.getNumber, configKeys.MAX_PLAYERS},
+	{"autoStackCumulatives", configManager.getBoolean, configKeys.STACK_CUMULATIVES},
+	{"showFullMap", configManager.getBoolean, configKeys.SHOW_FULL_MAP},
+	{"freePremium", configManager.getBoolean, configKeys.FREE_PREMIUM},
+	{"corpseOwnerEnabled", configManager.getBoolean, configKeys.CORPSE_OWNER_ENABLED},
+	{"corpseOwnerTime", configManager.getNumber, configKeys.CORPSE_OWNER_TIME},
+	{"killsDayRedSkull", configManager.getNumber, configKeys.KILLS_DAY_RED_SKULL},
+	{"killsWeekRedSkull", configManager.getNumber, configKeys.KILLS_WEEK_RED_SKULL},
+	{"killsMonthRedSkull", configManager.getNumber, configKeys.KILLS_MONTH_RED_SKULL},
+	{"houseRentPeriod", configManager.getString, configKeys.HOUSE_RENT_PERIOD},
+}
+
+local function usedSettings()
+	local lines = {"worldType=" .. (worldTypes[Game.getWorldType()] or "")}
+	for _, setting in ipairs(settings) do
+		local value = tostring(setting[2](setting[3]))
+		lines[#lines + 1] = setting[1] .. "=" .. value:gsub("\\", "\\\\"):gsub("\n", "\\n")
+	end
+	return table.concat(lines, "\n")
+end
+
+local function writeState(name, text)
+	db.query(string.format("REPLACE INTO `site_server_state` (`name`, `settings`, `updated_at`) VALUES (%s, %s, UTC_TIMESTAMP())", db.escapeString(name), db.escapeString(text)))
+end
+
+local STATE_INTERVAL = 10
+local writtenState
+local nextStateWrite = 0
+
+local function reportState()
+	local state = usedSettings()
+	if state == writtenState and os.time() < nextStateWrite then
+		return
+	end
+	-- (a table of the server's own Lua state, so it outlives a reload of the
+	-- global events: "start" is written once per server start)
+	if not AdminStartStateWritten then
+		AdminStartStateWritten = true
+		writeState("start", state)
+	end
+	writeState("now", state)
+	writtenState = state
+	nextStateWrite = os.time() + STATE_INTERVAL
+end
+
 function onThink(interval)
 	if not tableReady then
 		if os.time() < nextTableCheck then
 			return true
 		end
-		local check = db.storeQuery("SELECT 1 FROM `information_schema`.`tables` WHERE `table_schema` = DATABASE() AND `table_name` = 'site_admin_commands'")
+		-- (the website makes both tables; this one is the newest)
+		local check = db.storeQuery("SELECT 1 FROM `information_schema`.`tables` WHERE `table_schema` = DATABASE() AND `table_name` = 'site_server_state'")
 		if not check then
-			nextTableCheck = os.time() + 60
+			nextTableCheck = os.time() + 5
 			return true
 		end
 		result.free(check)
 		tableReady = true
 	end
+
+	reportState()
 
 	local resultId = db.storeQuery("SELECT `id`, `command`, `target`, `text`, `number` FROM `site_admin_commands` WHERE `status` = 'pending' ORDER BY `id` LIMIT 20")
 	if not resultId then
@@ -154,5 +224,6 @@ function onThink(interval)
 		end
 	until not result.next(resultId)
 	result.free(resultId)
+	reportState()
 	return true
 end
