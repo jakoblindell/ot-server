@@ -1,4 +1,5 @@
 <script lang="ts">
+	import RemoveButton from './RemoveButton.svelte';
 	import type { MonsterNode } from '$lib/monster';
 	import { attrOf, setAttr } from '$lib/monsterfields';
 
@@ -10,7 +11,7 @@
 </script>
 
 {#if entries.length}
-	<div class="rows" style:--columns={columns.map((column) => (column.kind === 'text' || column.kind === 'monster' ? 'minmax(0, 1fr)' : '110px')).join(' ')}>
+	<div class="rows" style:--columns={columns.map((column) => (column.kind === 'text' || column.kind === 'monster' ? 'minmax(0, 1fr)' : 'minmax(48px, 110px)')).join(' ')}>
 		<div class="row-line head">{#each columns as column (column.key)}<span>{column.title}</span>{/each}<span></span></div>
 		{#each entries as entry (entry.index)}
 			{@const item = node.children[entry.index]}
@@ -33,7 +34,10 @@
 						{/if}
 					</label>
 				{/each}
-				<button type="button" class="icon-btn" title="Remove this {noun}" aria-label="Remove this {noun}" onclick={() => node.children.splice(entry.index, node.children[entry.index + 1]?.tag === '#comment' ? 2 : 1)}>×</button>
+				<RemoveButton
+					what="the {noun} “{attrOf(item, columns[0].key) ?? ''}”"
+					onremove={() => node.children.splice(entry.index, node.children[entry.index + 1]?.tag === '#comment' ? 2 : 1)}
+				/>
 			</div>
 		{/each}
 	</div>
@@ -48,7 +52,7 @@
 	}
 	.row-line {
 		display: grid;
-		grid-template-columns: var(--columns) 32px;
+		grid-template-columns: var(--columns) 78px;
 		gap: 12px;
 		align-items: center;
 	}
@@ -62,13 +66,10 @@
 	.row-line input:not([type='checkbox']) {
 		width: 100%;
 	}
-	@media (max-width: 600px) {
-		.rows {
-			--gap: 8px;
-		}
+	@media (max-width: 700px) {
 		.row-line {
 			gap: 8px;
-			grid-template-columns: var(--columns-phone, var(--columns)) 28px;
+			grid-template-columns: var(--columns) 32px;
 		}
 	}
 </style>

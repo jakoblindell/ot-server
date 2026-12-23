@@ -1,4 +1,5 @@
 <script lang="ts">
+	import RemoveButton from './RemoveButton.svelte';
 	import type { MonsterNode } from '$lib/monster';
 	import Sprite from '$lib/components/Sprite.svelte';
 	import LootList from './LootList.svelte';
@@ -78,7 +79,7 @@
 						<option value="hidden">Unknown</option>
 					</select>
 				</label>
-				<button type="button" class="icon-btn" title="Remove from the loot" aria-label="Remove {names.get(Number(id)) ?? id} from the loot" onclick={() => remove(row.index)}>×</button>
+				<span class="remove"><RemoveButton what="{names.get(Number(id)) ?? (id || 'this item')} from the loot" onremove={() => remove(row.index)} /></span>
 			</div>
 			{#if inside}
 				<div class="inside">
@@ -97,7 +98,7 @@
 	}
 	.item {
 		display: grid;
-		grid-template-columns: 40px minmax(0, 1fr) 84px 104px 140px 32px;
+		grid-template-columns: 40px minmax(0, 1fr) 84px 104px 150px 78px;
 		gap: 12px;
 		align-items: center;
 		padding: 6px 0;
@@ -137,18 +138,23 @@
 			display: none;
 		}
 		.item {
-			grid-template-columns: 40px 60px 88px 1fr 28px;
+			grid-template-columns: 40px 52px 76px 1fr 32px;
 			gap: 6px 10px;
 			padding: 10px 0;
 		}
 		.name {
 			grid-column: 2 / 5;
 		}
-		.item .icon-btn {
+		.remove {
 			grid-area: 1 / 5;
 		}
 		.count {
 			grid-column: 2;
+		}
+		.seen select {
+			padding: 0 24px 0 8px;
+			background-position: right 8px center;
+			font-size: 14px;
 		}
 		.seen {
 			grid-column: 4 / 6;

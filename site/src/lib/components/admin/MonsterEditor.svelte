@@ -8,6 +8,7 @@
 	import FlagGrid from './FlagGrid.svelte';
 	import LootList from './LootList.svelte';
 	import NodeEditor from './NodeEditor.svelte';
+	import RemoveButton from './RemoveButton.svelte';
 	import RowList from './RowList.svelte';
 	import SaveBar from './SaveBar.svelte';
 	import SpellList from './SpellList.svelte';
@@ -96,7 +97,7 @@
 			<div class="panel-head">
 				<h2>{info.title}</h2>
 				{#if OPTIONAL.includes(tag)}
-					<button type="button" class="btn small-btn" onclick={() => root.children.splice(section.index, 1)}>Remove</button>
+					<RemoveButton what="“{info.title}” from {title}" onremove={() => root.children.splice(section.index, 1)} />
 				{/if}
 			</div>
 			<div class="panel-body">

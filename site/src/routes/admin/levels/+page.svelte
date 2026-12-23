@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import RemoveButton from '$lib/components/admin/RemoveButton.svelte';
 	import SaveBar from '$lib/components/admin/SaveBar.svelte';
 	import { trackDirty } from '$lib/dirty';
 	import { saveForm } from '$lib/saveform';
@@ -60,7 +61,7 @@
 							<input name="from" aria-label="Stage {index + 1}: from level" inputmode="numeric" bind:value={stage.from} readonly={index === 0} />
 							<span class="muted">{until(index)}</span>
 							<span class="with-unit"><input name="rate" aria-label="Stage {index + 1}: experience" inputmode="numeric" bind:value={stage.rate} /><span class="muted">times</span></span>
-							{#if stages.length > 1}<button type="button" class="icon-btn" title="Remove this stage" aria-label="Remove stage {index + 1}" onclick={() => remove(index)}>×</button>{/if}
+							{#if stages.length > 1}<RemoveButton what="the stage from level {stage.from}" onremove={() => remove(index)} />{/if}
 						</div>
 					{/each}
 				</div>
@@ -126,7 +127,7 @@
 	}
 	.stage {
 		display: grid;
-		grid-template-columns: minmax(0, 90px) 62px minmax(0, 130px) 28px;
+		grid-template-columns: minmax(0, 90px) 62px minmax(0, 130px) 78px;
 		gap: 10px;
 		align-items: center;
 	}
@@ -177,6 +178,11 @@
 	.rest {
 		width: 99%;
 		padding: 0;
+	}
+	@media (max-width: 700px) {
+		.stage {
+			grid-template-columns: minmax(0, 90px) 62px minmax(0, 130px) 32px;
+		}
 	}
 	/* Phones: a block for each vocation, with the names over the fields */
 	@media (max-width: 760px) {

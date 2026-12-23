@@ -1,4 +1,5 @@
 <script lang="ts">
+	import RemoveButton from './RemoveButton.svelte';
 	import type { MonsterNode } from '$lib/monster';
 	import { attrOf, describeSpell, EFFECTS, setAttr, SHOTS, SPELL_FIELDS, SPELLS } from '$lib/monsterfields';
 	import FieldGrid from './FieldGrid.svelte';
@@ -70,7 +71,7 @@
 						<strong>{label(spell)}</strong>
 						<span class="muted">{describeSpell(spell)}</span>
 					</button>
-					<button type="button" class="icon-btn" title="Remove this {noun}" aria-label="Remove this {noun}" onclick={() => remove(entry.index)}>×</button>
+					<RemoveButton what="the {noun} “{label(spell)}”" onremove={() => remove(entry.index)} />
 				</div>
 				{#if open === entry.index}
 					<div class="details">

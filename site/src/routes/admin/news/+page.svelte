@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { askFirst } from '$lib/ask.svelte';
 	import { cardLabels } from '$lib/cardlabels';
 	let { data, form } = $props();
 	const when = (at: number) => new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -72,9 +73,7 @@
 							<form
 								method="POST"
 								action="?/delete"
-								onsubmit={(event) => {
-									if (!confirm(`Delete “${post.title}”?`)) event.preventDefault();
-								}}
+								use:askFirst={{ title: `Delete “${post.title}”?`, button: 'Delete' }}
 							>
 								<input type="hidden" name="id" value={post.id} /><button class="btn danger">Delete</button>
 							</form>

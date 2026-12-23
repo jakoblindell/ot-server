@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { askFirst } from '$lib/ask.svelte';
 	import { newCharacterName } from '$lib/staffname';
 
 	// Rename, delete and restore a character (the actions are in
@@ -34,9 +35,7 @@
 			<form
 				method="POST"
 				action="?/deleteCharacter{query}"
-				onsubmit={(event) => {
-					if (!confirm(`Delete ${name}? It can't log in any more and is removed in ${days} days. Until then you can restore it.`)) event.preventDefault();
-				}}
+				use:askFirst={{ title: `Delete ${name}?`, text: `It can't log in any more and is removed in ${days} days. Until then you can restore it.`, button: 'Delete' }}
 			>
 				<input type="hidden" name="player" value={name} />
 				<button class="btn danger" type="submit">Delete</button>

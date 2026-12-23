@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { askFirst } from '$lib/ask.svelte';
 	import { cardLabels } from '$lib/cardlabels';
 	let { data, form } = $props();
 
@@ -106,9 +107,7 @@
 						method="POST"
 						action="?/restart"
 						class="row"
-						onsubmit={(event) => {
-							if (!confirm('Restart the game server? Everyone is logged out.')) event.preventDefault();
-						}}
+						use:askFirst={{ title: 'Restart the game server?', text: 'Everyone is logged out.', button: 'Restart' }}
 					>
 						<label class="stack"
 							>Restart

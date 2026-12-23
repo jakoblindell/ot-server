@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { askFirst } from '$lib/ask.svelte';
 	import { cardLabels } from '$lib/cardlabels';
 	import CharacterActions from '../CharacterActions.svelte';
 	let { data, form } = $props();
@@ -158,9 +159,7 @@
 						method="POST"
 						action="?/punish"
 						class="danger-zone stack-gap"
-						onsubmit={(event) => {
-							if (!confirm(`Punish ${s.name}?`)) event.preventDefault();
-						}}
+						use:askFirst={{ title: `Punish ${s.name}?`, button: 'Punish' }}
 					>
 						<span class="mono">PUNISH</span>
 						<input type="hidden" name="player" value={s.name} />

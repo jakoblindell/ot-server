@@ -44,6 +44,9 @@ The shared pieces for that, in `src/app.css`:
   and centres it in a box of `size`; never set a width on such an image.
 - `<SaveBar>` with `use:trackDirty` (`src/lib/dirty.ts`): the two save buttons
   of the admin's file forms, shown while something is unsaved.
+- "Are you sure?" on the admin pages: `use:askFirst={{ title, text, button }}`
+  on a form, `<RemoveButton>` for a row or section, or `await ask(...)`
+  (`src/lib/ask.svelte.ts`); not the browser's `confirm()`.
 - `table.cards` with `use:cardLabels` (`src/lib/cardlabels.ts`): admin tables
   become one small card per row on phones, the column names as labels.
 - A `.card-head` wraps its title and control onto two lines when needed.

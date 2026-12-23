@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { askFirst } from '$lib/ask.svelte';
 	import { cardLabels } from '$lib/cardlabels';
 	let { data, form } = $props();
 	const when = (at: number) => new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -77,9 +78,7 @@
 							<form
 								method="POST"
 								action="?/discard"
-								onsubmit={(event) => {
-									if (!confirm(`Discard the change to ${file.path}?`)) event.preventDefault();
-								}}
+								use:askFirst={{ title: `Discard the change to ${file.path}?`, text: 'The file goes back to what the server uses now.', button: 'Discard' }}
 							>
 								<input type="hidden" name="file" value={file.path} /><button class="btn small-btn danger">Discard</button>
 							</form>
