@@ -80,6 +80,17 @@ bool Player::setVocation(uint16_t vocId)
 	}
 	vocation = voc;
 
+	updateFoodRegeneration();
+
+	// a promotion
+	if (client) {
+		client->sendVocation();
+	}
+	return true;
+}
+
+void Player::updateFoodRegeneration()
+{
 	Condition* condition = getCondition(CONDITION_REGENERATION, CONDITIONID_DEFAULT);
 	if (condition) {
 		condition->setParam(CONDITION_PARAM_HEALTHGAIN, vocation->getHealthGainAmount());
@@ -87,12 +98,6 @@ bool Player::setVocation(uint16_t vocId)
 		condition->setParam(CONDITION_PARAM_MANAGAIN, vocation->getManaGainAmount());
 		condition->setParam(CONDITION_PARAM_MANATICKS, vocation->getManaGainTicks() * 1000);
 	}
-
-	// a promotion
-	if (client) {
-		client->sendVocation();
-	}
-	return true;
 }
 
 bool Player::isPushable() const
@@ -877,6 +882,10 @@ void Player::onCreatureAppear(Creature* creature, bool isLogin)
 			addCondition(condition);
 		}
 		storedConditionList.clear();
+
+		// the saved food effect holds the amounts from when the player ate;
+		// vocations.xml may have changed since
+		updateFoodRegeneration();
 
 		BedItem* bed = g_game.getBedBySleeper(guid);
 		if (bed) {
