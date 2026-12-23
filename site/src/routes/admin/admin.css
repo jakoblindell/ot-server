@@ -183,6 +183,7 @@
 .admin .side a {
 	display: flex;
 	align-items: center;
+	gap: 6px;
 	min-height: 36px;
 	padding: 0 10px;
 	border-radius: 6px;
@@ -206,10 +207,15 @@
 	padding: 24px;
 	display: flex;
 	flex-direction: column;
-	gap: 20px;
+	gap: 16px;
 }
 
 @media (max-width: 760px) {
+	/* (stretched, the bar would share the height that is left over) */
+	.admin .body {
+		align-content: flex-start;
+	}
+
 	.admin .side {
 		border-right: 0;
 		border-bottom: 1px solid var(--a-line);
@@ -248,6 +254,7 @@
 }
 
 .admin .page-head p {
+	max-width: 100ch;
 	margin: 4px 0 0;
 	color: var(--a-muted);
 }
@@ -360,7 +367,7 @@
 	}
 }
 
-.admin tr:last-child td {
+.admin tr:last-child :is(td, th) {
 	border-bottom: 0;
 }
 
@@ -382,12 +389,24 @@
 	color: var(--a-text);
 	font: inherit;
 	padding: 7px 10px;
-	min-height: 36px;
+	height: 38px;
+}
+
+.admin input[type='checkbox'],
+.admin input[type='radio'] {
+	flex: none;
+	width: 18px;
+	height: 18px;
+	margin: 0;
+	padding: 0;
+	accent-color: var(--a-blue);
+	cursor: pointer;
 }
 
 .admin textarea {
 	width: 100%;
-	min-height: 120px;
+	height: auto;
+	min-height: 76px;
 	resize: vertical;
 }
 
@@ -425,7 +444,7 @@
 	align-items: center;
 	justify-content: center;
 	gap: 6px;
-	min-height: 36px;
+	min-height: 38px;
 	padding: 0 14px;
 	border-radius: 6px;
 	border: 1px solid var(--a-line);
@@ -451,6 +470,36 @@
 .admin .btn.danger {
 	background: var(--a-bad-bg);
 	border-color: var(--a-bad-line);
+	color: var(--a-bad-soft);
+}
+
+.admin .small-btn {
+	min-height: 32px;
+	padding: 0 12px;
+	font-size: 14px;
+}
+
+/* A bare × in a row */
+.admin .icon-btn {
+	flex: none;
+	width: 28px;
+	height: 28px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+	border: 0;
+	border-radius: 6px;
+	background: none;
+	color: var(--a-muted);
+	font: inherit;
+	font-size: 18px;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.admin .icon-btn:hover {
+	background: var(--a-bad-bg);
 	color: var(--a-bad-soft);
 }
 
@@ -548,4 +597,97 @@
 	color: var(--a-bg);
 	border-radius: 999px;
 	padding: 0 7px;
+}
+
+/* A setting: what it does on the left, its control on the right */
+.admin .setting {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 260px;
+	gap: 4px 24px;
+	align-items: center;
+	padding: 14px 16px;
+	border-top: 1px solid var(--a-line-soft);
+}
+
+.admin .setting:first-child {
+	border-top: 0;
+}
+
+.admin .setting .setting-name {
+	display: block;
+}
+
+.admin .setting small {
+	display: block;
+	max-width: 62ch;
+	font-size: 13px;
+	line-height: 1.45;
+	color: var(--a-muted);
+}
+
+.admin .setting .control {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.admin .setting .control > :is(input:not([type='checkbox']), select, textarea) {
+	flex: 1;
+	width: 100%;
+	min-width: 0;
+}
+
+.admin .setting .unit {
+	flex: none;
+	min-width: 56px;
+	font-size: 13px;
+	color: var(--a-muted);
+}
+
+.admin .setting.tall {
+	align-items: start;
+}
+
+@media (max-width: 700px) {
+	.admin .setting {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.admin .setting.on-off {
+		grid-template-columns: minmax(0, 1fr) auto;
+	}
+}
+
+/* On or off */
+.admin input[type='checkbox'].toggle {
+	appearance: none;
+	position: relative;
+	width: 40px;
+	height: 22px;
+	border: 1px solid var(--a-line);
+	border-radius: 11px;
+	background: var(--a-hover);
+	transition: background 0.15s;
+}
+
+.admin input[type='checkbox'].toggle::after {
+	content: '';
+	position: absolute;
+	top: 2px;
+	left: 2px;
+	width: 16px;
+	height: 16px;
+	border-radius: 50%;
+	background: var(--a-muted);
+	transition: left 0.15s;
+}
+
+.admin input[type='checkbox'].toggle:checked {
+	background: var(--a-blue);
+	border-color: var(--a-blue);
+}
+
+.admin input[type='checkbox'].toggle:checked::after {
+	left: 20px;
+	background: #fff;
 }

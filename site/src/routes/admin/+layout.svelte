@@ -16,6 +16,7 @@
 				{ href: '/admin/library', label: 'Library', show: data.staff.can.files },
 				{ href: '/admin/changes', label: 'Pending changes', show: data.staff.can.files },
 				{ href: '/admin/config', label: 'Config & rates', show: data.staff.can.files },
+				{ href: '/admin/levels', label: 'Experience & vocations', show: data.staff.can.files },
 				{ href: '/admin/backups', label: 'Backups', show: data.staff.can.server }
 			]
 		},

@@ -3,22 +3,29 @@ import { commandResult, RELOAD_TYPES, recentCommands, sendCommand, type CommandN
 import { config } from '$lib/server/config';
 import { query } from '$lib/server/db';
 import { latestBackup, onlineLastDay } from '$lib/server/samples';
+import { serverState } from '$lib/server/serverstate';
 import { audit, requireStaff } from '$lib/server/staff';
 import { getServerStatus } from '$lib/server/status';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async () => {
-	const [status, chart, backup, commands, actions] = await Promise.all([
+	const [status, chart, backup, commands, actions, state, online] = await Promise.all([
 		getServerStatus(),
 		onlineLastDay(),
 		latestBackup(),
 		recentCommands(8),
 		query<{ id: number; created_at: Date; actor: string; action: string; target_player: string | null; details: string }>(
 			'SELECT id, created_at, actor, action, target_player, details FROM site_audit_log ORDER BY id DESC LIMIT 8'
-		)
+		),
+		serverState(),
+		query<{ players: number }>('SELECT COUNT(*) AS players FROM players_online')
 	]);
 	return {
 		status,
+		// (the status port answers one request in a few seconds; the server's
+		// own report and the database always know)
+		running: status.online || state.running,
+		playersOnline: status.online || !state.running ? status.playersOnline : Number(online[0]?.players ?? 0),
 		serverSave: config.serverSaveTime,
 		chart,
 		backup,

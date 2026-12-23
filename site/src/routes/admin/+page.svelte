@@ -36,13 +36,13 @@
 <div class="tiles">
 	<div class="tile">
 		<div class="label">Game server</div>
-		<div class="value">{#if data.status.online}<span class="pill ok">Online</span>{:else}<span class="pill bad">Offline</span>{/if}</div>
-		<div class="sub">{data.status.online ? `up ${uptime}` : 'not answering'}</div>
+		<div class="value">{#if data.running}<span class="pill ok">Online</span>{:else}<span class="pill bad">Offline</span>{/if}</div>
+		<div class="sub">{data.status.online ? `up ${uptime}` : data.running ? 'running' : 'not answering'}</div>
 	</div>
 	<div class="tile">
 		<div class="label">Players online</div>
-		<div class="value">{data.status.playersOnline}</div>
-		<div class="sub">record {data.status.playersPeak}</div>
+		<div class="value">{data.playersOnline}</div>
+		<div class="sub">{data.status.online ? `record ${data.status.playersPeak}` : 'right now'}</div>
 	</div>
 	<div class="tile">
 		<div class="label">Next server save</div>
@@ -93,12 +93,12 @@
 				</div>
 				<form method="POST" action="?/reload" class="row">
 					<label class="stack"
-						>Reload
+						>Load again from the files
 						<select name="type">
 							{#each data.reloadTypes as type (type)}<option value={type}>{type}</option>{/each}
 						</select>
 					</label>
-					<button class="btn" type="submit">Reload</button>
+					<button class="btn" type="submit">Load</button>
 				</form>
 				<div class="danger-zone">
 					<div class="mono">DANGER ZONE</div>
@@ -120,7 +120,7 @@
 						</label>
 						<button class="btn danger" type="submit">Restart server</button>
 					</form>
-					<p class="muted note">Players get warnings; the server saves, stops and starts again.</p>
+					<p class="muted note">Players get warnings first. The server saves, stops and starts again.</p>
 				</div>
 			{:else}
 				<p class="muted">Server actions are for gods.</p>

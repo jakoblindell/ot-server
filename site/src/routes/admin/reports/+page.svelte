@@ -44,7 +44,7 @@
 						<td class="mono">{report.reporter}</td>
 						<td>
 							{#if data.status === 'open'}
-								<form method="POST" action="?/close" class="row">
+								<form method="POST" action="?/close" class="row handle">
 									<input type="hidden" name="id" value={report.id} /><input type="hidden" name="player" value={report.target_player} />
 									<input name="outcome" placeholder="What was done" maxlength="255" />
 									<button class="btn">Close</button>
@@ -63,6 +63,14 @@
 </section>
 
 <style>
+	.handle {
+		flex-wrap: nowrap;
+		min-width: 230px;
+	}
+	.handle input[name='outcome'] {
+		flex: 1;
+		min-width: 0;
+	}
 	blockquote {
 		margin: 6px 0 0;
 		padding-left: 10px;

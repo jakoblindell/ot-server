@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Sprite from '$lib/components/Sprite.svelte';
 	let { data } = $props();
 </script>
 
@@ -24,7 +25,7 @@
 					<ul class="list">
 						{#each data.items as item (item.id)}
 							<li>
-								<img src="/item/{item.id}.png" alt="" loading="lazy" />
+								<Sprite src="/item/{item.id}.png" />
 								<a href="/library/items/{item.id}">{item.name}</a>
 								<span class="detail">{item.detail}</span>
 							</li>
@@ -40,7 +41,7 @@
 						<div class="grid">
 							{#each group.categories as category (category.slug)}
 								<a class="tile" href="?c={category.slug}">
-									<img src="/item/{category.icon}.png" alt="" loading="lazy" />
+									<Sprite src="/item/{category.icon}.png" />
 									<span>{category.name}</span>
 									<span class="count">{category.count}</span>
 								</a>
@@ -101,12 +102,6 @@
 	}
 	.tile:hover {
 		background: color-mix(in srgb, var(--paper-muted) 25%, transparent);
-	}
-	.tile img,
-	.list img {
-		width: 32px;
-		height: 32px;
-		image-rendering: pixelated;
 	}
 	.count {
 		font-weight: normal;

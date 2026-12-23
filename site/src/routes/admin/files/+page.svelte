@@ -1,4 +1,6 @@
 <script lang="ts">
+	import SaveBar from '$lib/components/admin/SaveBar.svelte';
+
 	let { data, form } = $props();
 
 	let filter = $state('');
@@ -13,6 +15,10 @@
 	const shown = $derived(
 		data.available ? data.files.filter((file) => !filter || file.path.toLowerCase().includes(filter.toLowerCase())).slice(0, 400) : []
 	);
+	const NOTES: Record<string, string> = {
+		monsters: 'Monsters already on the map keep their old values until they respawn.',
+		vocations: 'Health, mana and capacity per level count for levels gained from now on.'
+	};
 	const language = (file: string) => (file.endsWith('.lua') ? 'Lua' : file.endsWith('.xml') ? 'XML' : 'Text');
 	const when = (at: number) => new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 	const fileLink = (file: string) => `?file=${encodeURIComponent(file)}`;
@@ -54,21 +60,23 @@
 				{#each shown as file (file.path)}
 					<li>
 						<a href={fileLink(file.path)} aria-current={file.path === data.selected ? 'true' : undefined} class:dim={!file.editable}>
-							{file.path}
+							<span class="file">{file.path.slice(file.path.lastIndexOf('/') + 1)}</span>
+							{#if file.path.includes('/')}<span class="folder">{file.path.slice(0, file.path.lastIndexOf('/'))}</span>{/if}
 						</a>
-						{#if file.pending}<span class="pill warn">pending</span>{/if}
+						{#if file.pending}<span class="pill warn">waiting</span>{/if}
 					</li>
 				{/each}
 			</ul>
 			{#if shown.length === 400}<p class="muted more">Showing 400; filter to find more.</p>{/if}
 		</section>
 
+		<div class="main">
 		<section class="panel editor">
 			<div class="panel-head">
 				<div>
 					<h2 class="mono">{data.selected}</h2>
 					<span class="muted small">
-						{language(data.selected)} · Latin-1 · LF
+						{language(data.selected)}
 						{#if data.pending}· <span class="pill warn">changed, not live yet</span>{/if}
 						{#if dirty}· <span class="pill">unsaved</span>{/if}
 					</span>
@@ -100,18 +108,11 @@
 							aria-label="File content"
 						></textarea>
 					</div>
-					<div class="row bar">
-						<label class="stack grow">What changed (for the history) <input name="message" maxlength="200" /></label>
-						{#if data.reload}
-							{#if data.reload === 'monsters'}<span class="muted small">Monsters already on the map keep their old values until they respawn.</span>{/if}
-							{#if data.reload === 'vocations'}<span class="muted small">Health, mana and capacity per level count for levels gained from now on.</span>{/if}
-							<button class="btn primary" name="when" value="now" disabled={!dirty}>Save and use now</button>
-							<button class="btn" name="when" value="later" disabled={!dirty}>Save for the next restart</button>
-						{:else}
-							<span class="muted small">The server reads this file only when it starts.</span>
-							<button class="btn primary" name="when" value="later" disabled={!dirty}>Save for the next restart</button>
-						{/if}
-					</div>
+					{#if dirty}
+						<div class="save">
+							<SaveBar {dirty} restart={!data.reload} note={data.reload ? NOTES[data.reload] : 'The server reads this file only when it starts.'} />
+						</div>
+					{/if}
 				</form>
 			{/if}
 		</section>
@@ -121,8 +122,10 @@
 			<ul>
 				{#each data.history as entry (entry.hash)}
 					<li>
-						<div>{entry.subject}</div>
-						<div class="muted small">{entry.by} · {when(entry.at)} · <span class="mono">{entry.hash}</span></div>
+						<div class="entry">
+							<div>{entry.subject}</div>
+							<div class="muted small">{entry.by} · {when(entry.at)}</div>
+						</div>
 						<div class="row">
 							<a class="btn small-btn" href="{fileLink(data.selected)}&diff={entry.hash}">View diff</a>
 							<form method="POST" action={action('restore')}>
@@ -136,6 +139,7 @@
 				{/each}
 			</ul>
 		</section>
+		</div>
 	</div>
 
 	{#if data.diff}
@@ -152,14 +156,23 @@
 <style>
 	.split {
 		display: grid;
-		grid-template-columns: minmax(220px, 300px) minmax(0, 1fr) minmax(220px, 280px);
+		grid-template-columns: 300px minmax(0, 1fr);
 		gap: 16px;
 		align-items: start;
 	}
 
-	@media (max-width: 1200px) {
+	.main {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 16px;
+	}
+
+	@media (max-width: 900px) {
 		.split {
 			grid-template-columns: minmax(0, 1fr);
+		}
+		.tree ul {
+			max-height: 40vh !important;
 		}
 	}
 
@@ -188,13 +201,21 @@
 		min-width: 0;
 		padding: 4px 8px;
 		border-radius: 4px;
-		font-family: 'IBM Plex Mono', monospace;
-		font-size: 13px;
+		font-size: 14px;
+		line-height: 1.35;
 		color: var(--a-soft);
 		text-decoration: none;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+	}
+
+	.file,
+	.folder {
+		display: block;
+		overflow-wrap: anywhere;
+	}
+
+	.folder {
+		font-size: 12px;
+		color: var(--a-muted);
 	}
 
 	.tree a[aria-current] {
@@ -253,39 +274,28 @@
 		tab-size: 4;
 	}
 
-	.bar {
+	.save {
 		padding: 12px 16px;
-		align-items: center;
-	}
-
-	.grow {
-		flex: 1 1 240px;
-	}
-
-	.grow input {
-		width: 100%;
-	}
-
-	.check {
-		display: flex;
-		align-items: center;
-		gap: 6px;
-		font-size: 14px;
 	}
 
 	.history li {
-		padding: 8px;
+		padding: 8px 10px;
 		border-bottom: 1px solid var(--a-line-soft);
 		display: flex;
-		flex-direction: column;
-		gap: 4px;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 16px;
 		font-size: 14px;
 	}
 
-	.small-btn {
-		min-height: 28px;
-		padding: 0 10px;
-		font-size: 13px;
+	.history li:last-child {
+		border-bottom: 0;
+	}
+
+	.entry {
+		flex: 1 1 240px;
+		min-width: 0;
+		overflow-wrap: anywhere;
 	}
 
 	.diff {

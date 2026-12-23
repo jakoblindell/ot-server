@@ -1,13 +1,21 @@
 <script lang="ts">
 	import type { MonsterNode } from '$lib/monster';
+	import Sprite from '$lib/components/Sprite.svelte';
 	import LootList from './LootList.svelte';
 	import { rarity } from '$lib/rarity';
-	import { cardLabels } from '$lib/cardlabels';
 
 	// <loot> (or a container's <inside>): one row per <item>, with its picture
 	// and name. The comment after an item names it, as in the files; it is
 	// rewritten when the item changes. Chances are out of 1000.
 	let { node = $bindable(), names }: { node: MonsterNode; names: Map<number, string> } = $props();
+
+	// typed: an id, or a name (the ids are what the file has)
+	const ids = $derived(new Map([...names].map(([id, name]) => [name.toLowerCase(), id])));
+	const setItem = (index: number, text: string) => {
+		const id = /^\d+$/.test(text.trim()) ? text.trim() : ids.get(text.trim().toLowerCase());
+		if (id !== undefined) set(node.children[index], 'id', String(id));
+		nameComment(index);
+	};
 
 	const get = (item: MonsterNode, key: string) => item.attrs.find(([name]) => name === key)?.[1] ?? '';
 	const set = (item: MonsterNode, key: string, value: string) => {
@@ -30,9 +38,11 @@
 	};
 	const remove = (index: number) => node.children.splice(index, node.children[index + 1]?.tag === '#comment' ? 2 : 1);
 	const add = () => node.children.push({ tag: 'item', attrs: [['id', ''], ['countmax', '1'], ['chance', '100']], children: [] });
-	const percent = (chance: string) => {
-		const value = Number(chance);
-		return Number.isFinite(value) && chance !== '' ? `${Math.min(100, value / 10).toFixed(value < 10 ? 1 : 0)}%` : '';
+	// (chances are out of 1000 in the file, percent here)
+	const percent = (chance: string) => (chance !== '' && Number.isFinite(Number(chance)) ? String(Math.min(1000, Number(chance)) / 10) : chance);
+	const setPercent = (item: MonsterNode, text: string) => {
+		const value = Number(text.replace(',', '.'));
+		if (Number.isFinite(value) && text.trim() !== '') set(item, 'chance', String(Math.min(1000, Math.max(1, Math.round(value * 10)))));
 	};
 	// what players see instead of the chance (before the loot rate)
 	const tier = (chance: string) => (chance !== '' && Number.isFinite(Number(chance)) ? rarity(Math.min(100, Number(chance) / 10)) : '');
@@ -43,80 +53,108 @@
 	};
 </script>
 
-<table class="loot cards" use:cardLabels>
-	<thead>
-		<tr><th></th><th>Item</th><th>Id</th><th>Max count</th><th>Chance (of 1000)</th><th>Players see</th><th></th></tr>
-	</thead>
-	<tbody>
+{#if rows.length}
+	<div class="loot">
+		<div class="item head" aria-hidden="true"><span></span><span>Item</span><span>At most</span><span>Chance</span><span>Players see</span><span></span></div>
 		{#each rows as row (row.index)}
 			{@const item = node.children[row.index]}
+			{@const id = get(item, 'id')}
 			{@const inside = item.children.find((child) => child.tag === 'inside')}
-			<tr>
-				<td class="icon">{#if get(item, 'id')}<img src="/item/{get(item, 'id')}.png" alt="" loading="lazy" />{/if}</td>
-				<td class="name">{names.get(Number(get(item, 'id'))) ?? '?'}</td>
-				<td>
-					<input class="num" list="item-names" value={get(item, 'id')} onchange={(event) => (set(item, 'id', event.currentTarget.value.trim()), nameComment(row.index))} />
-				</td>
-				<td><input class="num" value={get(item, 'countmax')} oninput={(event) => set(item, 'countmax', event.currentTarget.value)} /></td>
-				<td>
-					<input class="num" value={get(item, 'chance')} oninput={(event) => set(item, 'chance', event.currentTarget.value)} />
-					<span class="muted">{percent(get(item, 'chance'))}</span>
-				</td>
-				<td>
-					<label class="seen" title="Hidden: players see Unknown on the website and in the client">
-						<input type="checkbox" checked={get(item, 'hidden') === '1'} onchange={(event) => setHidden(item, event.currentTarget.checked)} />
-						{get(item, 'hidden') === '1' ? 'Unknown' : tier(get(item, 'chance'))}
-					</label>
-				</td>
-				<td><button type="button" class="btn small-btn danger" onclick={() => remove(row.index)}>Remove</button></td>
-			</tr>
+			<div class="item">
+				<Sprite src={id ? `/item/${id}.png` : null} />
+				<label class="name">
+					<span class="visually-hidden">Item</span>
+					<input list="item-names" value={names.get(Number(id)) ?? id} placeholder="Name or id" onchange={(event) => (setItem(row.index, event.currentTarget.value), (event.currentTarget.value = names.get(Number(get(item, 'id'))) ?? get(item, 'id')))} />
+				</label>
+				<label class="count"><span class="small-label">At most</span><input inputmode="numeric" value={get(item, 'countmax')} oninput={(event) => set(item, 'countmax', event.currentTarget.value)} /></label>
+				<label class="chance">
+					<span class="small-label">Chance</span>
+					<span class="with-unit"><input inputmode="decimal" value={percent(get(item, 'chance'))} onchange={(event) => (setPercent(item, event.currentTarget.value), (event.currentTarget.value = percent(get(item, 'chance'))))} /><span class="muted">%</span></span>
+				</label>
+				<label class="seen">
+					<span class="small-label">Players see</span>
+					<select value={get(item, 'hidden') === '1' ? 'hidden' : ''} onchange={(event) => setHidden(item, event.currentTarget.value === 'hidden')}>
+						<option value="">{tier(get(item, 'chance')) || '–'}</option>
+						<option value="hidden">Unknown</option>
+					</select>
+				</label>
+				<button type="button" class="icon-btn" title="Remove from the loot" aria-label="Remove {names.get(Number(id)) ?? id} from the loot" onclick={() => remove(row.index)}>×</button>
+			</div>
 			{#if inside}
-				<tr class="inside">
-					<td></td>
-					<td colspan="6">
-						<span class="muted">Inside:</span>
-						<LootList bind:node={item.children[item.children.indexOf(inside)]} {names} />
-					</td>
-				</tr>
+				<div class="inside">
+					<p class="muted">Inside the {names.get(Number(id))?.replace(/^an? /, '') ?? 'container'}</p>
+					<LootList bind:node={item.children[item.children.indexOf(inside)]} {names} />
+				</div>
 			{/if}
 		{/each}
-	</tbody>
-</table>
+	</div>
+{/if}
 <button type="button" class="btn small-btn" onclick={add}>Add item</button>
 
 <style>
 	.loot {
-		margin-bottom: 8px;
+		margin-bottom: 12px;
 	}
-	.icon img {
-		width: 32px;
-		height: 32px;
-		image-rendering: pixelated;
-		display: block;
+	.item {
+		display: grid;
+		grid-template-columns: 40px minmax(0, 1fr) 84px 104px 140px 32px;
+		gap: 12px;
+		align-items: center;
+		padding: 6px 0;
+		border-bottom: 1px solid var(--a-line-soft);
 	}
-	.num {
-		width: 80px;
-	}
-	.seen {
-		white-space: nowrap;
-	}
-	.inside td {
+	.head {
 		padding-top: 0;
+		font-size: 13px;
+		color: var(--a-muted);
 	}
-	/* Phones: the picture and name as the card's title */
-	@media (max-width: 600px) {
-		.icon {
-			flex: 0 0 auto;
-		}
-		.name {
-			flex: 1 1 0;
-			font-weight: 600;
-		}
-		.name::before {
+	.item input,
+	.item select {
+		width: 100%;
+	}
+	.with-unit {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+	}
+	.small-label {
+		display: none;
+		font-size: 12px;
+		color: var(--a-muted);
+	}
+	.inside {
+		margin: 8px 0 8px 20px;
+		padding-left: 20px;
+		border-left: 2px solid var(--a-line);
+	}
+	.inside p {
+		margin: 0 0 6px;
+		font-size: 13px;
+	}
+	/* Phones: the item on the first line, its numbers under it */
+	@media (max-width: 700px) {
+		.head {
 			display: none;
 		}
-		.num {
-			width: 72px;
+		.item {
+			grid-template-columns: 40px 60px 88px 1fr 28px;
+			gap: 6px 10px;
+			padding: 10px 0;
+		}
+		.name {
+			grid-column: 2 / 5;
+		}
+		.item .icon-btn {
+			grid-area: 1 / 5;
+		}
+		.count {
+			grid-column: 2;
+		}
+		.seen {
+			grid-column: 4 / 6;
+		}
+		.small-label {
+			display: block;
 		}
 	}
 </style>

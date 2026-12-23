@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Sprite from '$lib/components/Sprite.svelte';
 	import { cardLabels } from '$lib/cardlabels';
 	let { data, form } = $props();
 </script>
@@ -21,7 +22,7 @@
 	<div class="panel-head"><h2>Rare loot</h2></div>
 	<div class="panel-body">
 		<form method="post" action="?/lootVisibility" class="row">
-			<label>
+			<label class="stack">
 				Players see loot up to
 				<select name="tier">
 					{#each data.rarities as name, tier (name)}
@@ -29,7 +30,7 @@
 					{/each}
 				</select>
 			</label>
-			<button class="btn small-btn">Save</button>
+			<button class="btn primary">Save</button>
 		</form>
 		<p class="muted">Rarer drops show as “Unknown” on a creature's page. Single drops can be hidden in the <a href="/admin/monsters">monster editor</a> (“Players see”).</p>
 	</div>
@@ -43,15 +44,15 @@
 			{#each data.items as [id, name] (id)}<option value={name}>{id}</option>{/each}
 		</datalist>
 		<form method="post" action="?/hide" class="row">
-			<label>Item (name or id) <input name="item" list="all-items" required autocomplete="off" /></label>
-			<button class="btn small-btn">Hide</button>
+			<label class="stack">Item (name or id) <input name="item" list="all-items" required autocomplete="off" /></label>
+			<button class="btn">Hide</button>
 		</form>
 		{#if data.hidden.length}
 			<table class="cards" use:cardLabels>
 				<tbody>
 					{#each data.hidden as item (item.id)}
 						<tr>
-							<td><img src="/item/{item.id}.png" alt="" class="pic" /></td>
+							<td><Sprite src="/item/{item.id}.png" /></td>
 							<td>{item.name}</td>
 							<td class="muted">{item.id}</td>
 							<td>
@@ -68,19 +69,17 @@
 </section>
 
 <style>
-	.row {
-		display: flex;
-		gap: 8px;
-		align-items: flex-end;
-		flex-wrap: wrap;
-		margin-bottom: 10px;
+	.panel-body {
+		display: grid;
+		gap: 14px;
 	}
-	.pic {
-		width: 32px;
-		height: 32px;
-		image-rendering: pixelated;
+	.panel-body > p {
+		margin: 0;
 	}
-	.panel {
-		margin-bottom: 16px;
+	.row input {
+		width: 260px;
+	}
+	td {
+		vertical-align: middle;
 	}
 </style>

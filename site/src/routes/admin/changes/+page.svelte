@@ -15,8 +15,8 @@
 		<h1>Pending changes</h1>
 		<p>
 			{#if data.available}
-				What is saved but not used by the server yet. Everything here goes live when the server restarts: now, or by itself at
-				the daily server save ({data.serverSave}).
+				Saved, but not used by the server yet. “Use now” loads a file while the server runs; the rest is used from the next restart,
+				at the latest the daily server save ({data.serverSave}).
 			{/if}
 		</p>
 	</div>
@@ -46,19 +46,19 @@
 	{/if}
 	{#if data.start.started}
 		<section class="panel">
-			<div class="panel-head"><h2>Last server start</h2><span class="mono muted">{data.start.started}</span></div>
+			<div class="panel-head"><h2>Last server start</h2><span class="muted">{when(Date.parse(data.start.started))}</span></div>
 			<div class="panel-body">
 				{#if data.start.notes.length}
 					<ul class="notes">{#each data.start.notes as note, index (index)}<li class:bad={note.startsWith('CONFLICT')}>{note}</li>{/each}</ul>
 				{:else}
-					<p class="muted">Nothing to apply.</p>
+					<p class="muted none">It started with nothing new.</p>
 				{/if}
 			</div>
 		</section>
 	{/if}
 
 	<section class="panel">
-		<div class="panel-head"><h2>Files that will change</h2><span class="pill" class:warn={data.files.length > 0}>{data.files.length}</span></div>
+		<div class="panel-head"><h2>Waiting files</h2><span class="pill" class:warn={data.files.length > 0}>{data.files.length}</span></div>
 		{#if data.files.length}
 			<ul class="files">
 				{#each data.files as file (file.path)}
@@ -94,7 +94,7 @@
 				{/each}
 			</ul>
 		{:else}
-			<div class="panel-body muted">Nothing pending: the server runs exactly what is staged.</div>
+			<div class="panel-body muted">Nothing is waiting: the server uses everything that is saved.</div>
 		{/if}
 	</section>
 
@@ -116,8 +116,12 @@
 {/if}
 
 <style>
+	.none {
+		margin: 0;
+	}
+
 	.notes {
-		margin: 0 0 8px;
+		margin: 0;
 		padding-left: 18px;
 	}
 

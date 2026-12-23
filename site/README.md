@@ -39,6 +39,11 @@ The shared pieces for that, in `src/app.css`:
 - `table.table.stack`: on phones each row keeps its key cells on the first
   line (`main` takes the free width, `end` sits on the right) and puts the
   `more` cells on a second line, labelled with `data-label`.
+- `<Sprite src size scale>` (`src/lib/components/Sprite.svelte`): every item
+  and creature picture. It keeps the picture's own size (or a whole multiple)
+  and centres it in a box of `size`; never set a width on such an image.
+- `<SaveBar>` with `use:trackDirty` (`src/lib/dirty.ts`): the two save buttons
+  of the admin's file forms, shown while something is unsaved.
 - `table.cards` with `use:cardLabels` (`src/lib/cardlabels.ts`): admin tables
   become one small card per row on phones, the column names as labels.
 - A `.card-head` wraps its title and control onto two lines when needed.
