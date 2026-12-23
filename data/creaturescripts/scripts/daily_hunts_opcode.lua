@@ -64,6 +64,10 @@ function onExtendedOpcode(player, opcode, buffer)
 		-- "worldMap": where to get the whole map (ot-server#173)
 		elseif buffer == 'worldMap' then
 			WorldMap.send(player)
+		-- "weight:...": an item's weight with its contents (ot-server#198),
+		-- with its own limit
+		elseif buffer:sub(1, 7) == 'weight:' then
+			ItemWeight.send(player, buffer:sub(8))
 		else
 			answer(player, 'status')
 		end

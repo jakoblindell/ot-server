@@ -21,5 +21,8 @@ dofile('data/lib/character/character.lua')
 dofile('data/lib/reports/client_reports.lua')
 dofile('data/lib/worldmap/world_map.lua')
 
+-- An item's weight with its contents, for our client (ot-server#198)
+dofile('data/lib/items/item_weight.lua')
+
 -- Moments: tells our client when to take a screenshot (ot-server#52)
 dofile('data/lib/moments/moments.lua')
