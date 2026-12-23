@@ -378,6 +378,8 @@ class Player final : public Creature, public Cylinder
 		void setPremiumDays(int32_t v);
 
 		bool setVocation(uint16_t vocId);
+		// the food effect gains what vocations.xml says now
+		void updateFoodRegeneration();
 		uint16_t getVocationId() const {
 			return vocation->getId();
 		}
