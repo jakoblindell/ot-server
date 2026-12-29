@@ -532,6 +532,22 @@ void ProtocolGame::sendExtendedOpcode(uint8_t opcode, const std::string& buffer)
 
 extern LuaEnvironment g_luaEnvironment;
 
+// JSON objects keyed by kind (data/lib/tasks/daily_hunts.lua and others)
+static constexpr uint8_t EXTENDED_OPCODE_PLAYER_DATA = 106;
+
+// A wait started, for the cooldowns on our client's hotbar (ot-client#30):
+// the 7.92 protocol has no message for it.
+//   {"cooldown":{"kind":"spell","ms":2000}}
+// Kinds: "spell" is the exhaust that spells and runes share, "item" the delay
+// after using an item with something (fluids, tools, runes).
+void ProtocolGame::sendCooldown(const char* kind, int32_t milliseconds)
+{
+	if (milliseconds <= 0) {
+		return;
+	}
+	sendExtendedOpcode(EXTENDED_OPCODE_PLAYER_DATA, std::string("{\"cooldown\":{\"kind\":\"") + kind + "\",\"ms\":" + std::to_string(milliseconds) + "}}");
+}
+
 static constexpr uint8_t EXTENDED_OPCODE_CHAT_COMMANDS = 104;
 
 // Sends what the Lua function `name` returns for this player (a JSON string,

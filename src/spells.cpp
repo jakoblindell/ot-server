@@ -725,23 +725,9 @@ void Spell::postCastSpell(Player* player, bool finishedCast /*= true*/, bool pay
 {
 	if (finishedCast) {
 		if (!player->hasFlag(PlayerFlag_HasNoExhaustion)) {
-			if (aggressive) {
-				if (cooldown > 0) {
-					Condition* condition = Condition::createCondition(CONDITIONID_DEFAULT, CONDITION_EXHAUST, cooldown);
-					player->addCondition(condition);
-				} else {
-					Condition* condition = Condition::createCondition(CONDITIONID_DEFAULT, CONDITION_EXHAUST, 2000);
-					player->addCondition(condition);
-				}
-			} else {
-				if (cooldown > 0) {
-					Condition* condition = Condition::createCondition(CONDITIONID_DEFAULT, CONDITION_EXHAUST, cooldown);
-					player->addCondition(condition);
-				} else {
-					Condition* condition = Condition::createCondition(CONDITIONID_DEFAULT, CONDITION_EXHAUST, 1000);
-					player->addCondition(condition);
-				}
-			}
+			const int32_t exhaust = cooldown > 0 ? cooldown : (aggressive ? 2000 : 1000);
+			player->addCondition(Condition::createCondition(CONDITIONID_DEFAULT, CONDITION_EXHAUST, exhaust));
+			player->sendCooldown("spell", exhaust);
 		}
 
 		if (aggressive) {
