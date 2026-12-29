@@ -44,6 +44,7 @@ void Events::clear()
 	partyOnJoin = -1;
 	partyOnLeave = -1;
 	partyOnDisband = -1;
+	partyOnShareExperience = -1;
 
 	// Player
 	playerOnLook = -1;

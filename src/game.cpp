@@ -4432,7 +4432,12 @@ void Game::playerLeaveParty(uint32_t playerId)
 	}
 
 	Party* party = player->getParty();
-	if (!party || player->hasCondition(CONDITION_INFIGHT)) {
+	if (!party) {
+		return;
+	}
+
+	if (player->hasCondition(CONDITION_INFIGHT)) {
+		player->sendTextMessage(MESSAGE_STATUS_SMALL, "You can leave the party when your fight is over.");
 		return;
 	}
 
