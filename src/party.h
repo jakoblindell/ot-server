@@ -28,6 +28,14 @@ class Party;
 
 typedef std::vector<Player*> PlayerVector;
 
+// Why a member keeps the party from sharing experience, worst first
+enum PartyShareProblem_t : uint8_t {
+	PARTYSHARE_OK,
+	PARTYSHARE_LEVEL,
+	PARTYSHARE_RANGE,
+	PARTYSHARE_INACTIVE,
+};
+
 class Party
 {
 	public:
@@ -76,15 +84,20 @@ class Party
 			return sharedExpEnabled;
 		}
 		bool canUseSharedExperience(const Player* player) const;
+		uint32_t getSharedExperienceBonus() const;
 		void updateSharedExperience();
 
-		void updateVocationsList();
+		std::string getStatus() const;
+		void updateStatus();
 
 		void updatePlayerTicks(Player* player, uint32_t points);
-		void clearPlayerPoints(Player* player);
 
 	protected:
-		bool canEnableSharedExperience();
+		bool canEnableSharedExperience() const;
+		uint32_t getHighestLevel() const;
+		uint32_t getLowestShareLevel(uint32_t highestLevel) const;
+		PartyShareProblem_t getShareProblem(const Player* player, uint32_t highestLevel) const;
+		std::string getShareReason() const;
 
 		std::map<uint32_t, int64_t> ticksMap;
 
@@ -93,7 +106,7 @@ class Party
 
 		Player* leader;
 
-		float extraExpRate = 0.20f;
+		std::string lastStatus;
 
 		bool sharedExpActive = false;
 		bool sharedExpEnabled = false;

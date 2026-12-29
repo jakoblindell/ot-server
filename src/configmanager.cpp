@@ -127,6 +127,18 @@ bool ConfigManager::load()
 	integer[KNIGHT_CLOSE_ATTACK_DAMAGE_INCREASE_PERCENT] = getGlobalNumber(L, "knightCloseAttackDamageIncreasePercent", -1);
 	integer[PALADIN_RANGE_ATTACK_DAMAGE_INCREASE_PERCENT] = getGlobalNumber(L, "paladinRangeAttackDamageIncreasePercent", -1);
 	integer[CORPSE_OWNER_TIME] = getGlobalNumber(L, "corpseOwnerTime", 10);
+	string[PARTY_SHARE_LEVEL_SPAN] = getGlobalString(L, "partyShareLevelSpan", "2/3");
+	int spanLow, spanHigh;
+	if (sscanf(string[PARTY_SHARE_LEVEL_SPAN].c_str(), "%d/%d", &spanLow, &spanHigh) == 2 && spanLow >= 0 && spanHigh > 0 && spanLow <= spanHigh) {
+		partyShareLevelSpan = std::make_pair(static_cast<uint32_t>(spanLow), static_cast<uint32_t>(spanHigh));
+	} else {
+		std::cout << "[Warning - ConfigManager::load] partyShareLevelSpan must be a fraction such as \"2/3\"; using 2/3" << std::endl;
+		partyShareLevelSpan = {2, 3};
+	}
+	integer[PARTY_SHARE_RANGE] = getGlobalNumber(L, "partyShareRange", 30);
+	integer[PARTY_SHARE_ACTIVE_MINUTES] = getGlobalNumber(L, "partyShareActiveMinutes", 2);
+	integer[PARTY_SHARE_BONUS] = getGlobalNumber(L, "partyShareBonus", 5);
+	integer[PARTY_SHARE_BONUS_MAX] = getGlobalNumber(L, "partyShareBonusMax", 20);
 	integer[STATUSQUERY_TIMEOUT] = getGlobalNumber(L, "statusTimeout", 5000);
 	integer[WHITE_SKULL_TIME] = getGlobalNumber(L, "whiteSkullTime", 15 * 60);
 	integer[RED_SKULL_TIME] = getGlobalNumber(L, "redSkullTime", 30 * 24 * 60 * 60);

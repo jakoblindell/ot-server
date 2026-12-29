@@ -134,7 +134,7 @@ function onDeath(creature, corpse, lasthitkiller, mostdamagekiller, lasthitunjus
 	if task ~= nil then
 		local players
 		local party = player:getParty()
-		if party ~= nil and party:isSharedExperienceActive() then
+		if party ~= nil and party:isSharedExperienceEnabled() then
 			players = party:getMembers() -- all members of the party
 			players[#players + 1] = party:getLeader() -- don't forget the leader
 		else

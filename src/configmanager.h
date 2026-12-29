@@ -81,6 +81,7 @@ class ConfigManager
 			DEFAULT_PRIORITY,
 			MAP_AUTHOR,
 			RSA_KEY_FILE,
+			PARTY_SHARE_LEVEL_SPAN,
 
 			LAST_STRING_CONFIG /* this must be the last one */
 		};
@@ -131,6 +132,10 @@ class ConfigManager
 			DISCONNECT_PROTECTION_WINDOW_MINUTES,
 			CONNECTION_LOST_SECONDS,
 			CORPSE_OWNER_TIME,
+			PARTY_SHARE_RANGE,
+			PARTY_SHARE_ACTIVE_MINUTES,
+			PARTY_SHARE_BONUS,
+			PARTY_SHARE_BONUS_MAX,
 
 			LAST_INTEGER_CONFIG /* this must be the last one */
 		};
@@ -142,6 +147,11 @@ class ConfigManager
 		int32_t getNumber(integer_config_t what) const;
 		bool getBoolean(boolean_config_t what) const;
 
+		// partyShareLevelSpan "2/3" as {2, 3}
+		std::pair<uint32_t, uint32_t> getPartyShareLevelSpan() const {
+			return partyShareLevelSpan;
+		}
+
 	private:
 		static std::string getGlobalString(lua_State* L, const char* identifier, const char* defaultValue);
 		static int32_t getGlobalNumber(lua_State* L, const char* identifier, const int32_t defaultValue = 0);
@@ -150,6 +160,8 @@ class ConfigManager
 		std::string string[LAST_STRING_CONFIG] = {};
 		int32_t integer[LAST_INTEGER_CONFIG] = {};
 		bool boolean[LAST_BOOLEAN_CONFIG] = {};
+
+		std::pair<uint32_t, uint32_t> partyShareLevelSpan = {2, 3};
 
 		bool loaded = false;
 };

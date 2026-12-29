@@ -797,6 +797,7 @@ class Player final : public Creature, public Cylinder
 				client->sendNpcDialog(json);
 			}
 		}
+		void sendPartyStatus() const;
 		void sendExtendedOpcode(uint8_t opcode, const std::string& buffer) const {
 			if (client) {
 				client->sendExtendedOpcode(opcode, buffer);

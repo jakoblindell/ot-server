@@ -90,6 +90,20 @@ dropItems = false
 -- open it at once.
 corpseOwnerEnabled = true
 corpseOwnerTime = 10
+-- Shared experience: a party whose leader switched it on shares every
+-- monster's experience equally, as long as
+--   - the lowest member's level is at least partyShareLevelSpan of the
+--     highest's ("2/3": 120 shares with 80, not with 79; "0/1": any levels),
+--   - everyone is on the leader's floor, within partyShareRange squares, and
+--   - everyone attacked a monster or healed a member in the last
+--     partyShareActiveMinutes minutes (0: no need to be active).
+-- Such a kill gives partyShareBonus percent extra experience per member (the
+-- leader counts), partyShareBonusMax percent at most, before it is divided.
+partyShareLevelSpan = "2/3"
+partyShareRange = 30
+partyShareActiveMinutes = 2
+partyShareBonus = 5
+partyShareBonusMax = 20
 -- Logging in as "King Tibianus" makes characters with players.fake_player = 1 log in over the next hour.
 fakePlayersEnabled = false
 -- Browser clients connect over WebSocket on the same ports. Behind a reverse
