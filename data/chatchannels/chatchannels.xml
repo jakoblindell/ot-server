@@ -1,10 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- Each channel's limits (the website: Admin, Config & rates):
+     level    the lowest level that may write in it
+     seconds  the time between two messages of one player
+     speak    who may write: everyone, tutors or gamemasters (and those above)
+     Game masters have no limits, and tutors have none in Help. Who can open a
+     channel is up to its script (canJoin). Keep the ids: players' open
+     channels are saved by id. -->
 <channels>
 	<channel id="2" name="Rule Violations" script="ruleviolations.lua" />
 	<channel id="3" name="Tutor" script="tutor.lua" />
-	<channel id="4" name="Game Chat" public="1" script="worldchat.lua" />
-	<channel id="5" name="Real Chat" public="1" script="englishchat.lua" />
-	<channel id="6" name="Trade" public="1" script="trade.lua" />
-	<channel id="7" name="Help" public="1" script="help.lua" />
+	<channel id="4" name="Game Chat" public="1" level="2" seconds="0" speak="everyone" script="worldchat.lua" />
+	<channel id="5" name="Real Chat" public="1" level="2" seconds="0" speak="everyone" script="englishchat.lua" />
+	<channel id="6" name="Trade" public="1" level="8" seconds="120" speak="everyone" script="trade.lua" />
+	<channel id="7" name="Help" public="1" level="2" seconds="0" speak="everyone" script="help.lua" />
 	<channel id="8" name="Gamemaster" script="gamemaster.lua" />
 </channels>

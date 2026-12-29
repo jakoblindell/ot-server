@@ -6,8 +6,8 @@ import { VOCATION_TABLES, type Stage, type Vocation } from '$lib/progress';
 export const STAGES_FILE = 'data/XML/stages.xml';
 export const VOCATIONS_FILE = 'data/XML/vocations.xml';
 
-const attr = (tag: string, name: string) => tag.match(new RegExp(`\\s${name}\\s*=\\s*"([^"]*)"`, 'i'))?.[1];
-const withAttr = (tag: string, name: string, value: string) =>
+export const attr = (tag: string, name: string) => tag.match(new RegExp(`\\s${name}\\s*=\\s*"([^"]*)"`, 'i'))?.[1];
+export const withAttr = (tag: string, name: string, value: string) =>
 	attr(tag, name) === undefined ? tag.replace(/\s*\/?>$/, (end) => ` ${name}="${value}"${end.trimStart()}`) : tag.replace(new RegExp(`(\\s${name}\\s*=\\s*")[^"]*(")`, 'i'), (_, start, end) => start + value + end);
 
 /** Levels the file leaves out get 1x, as on the server */

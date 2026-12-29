@@ -29,6 +29,13 @@ class Player;
 typedef std::map<uint32_t, Player*> UsersMap;
 typedef std::map<uint32_t, const Player*> InvitedMap;
 
+// Who may write in a channel (everyone who can open it reads it)
+enum class ChannelSpeakers {
+	EVERYONE,
+	TUTORS,
+	GAMEMASTERS,
+};
+
 class ChatChannel
 {
 	public:
@@ -70,8 +77,18 @@ class ChatChannel
 		bool executeOnLeaveEvent(const Player& player);
 		bool executeOnSpeakEvent(const Player& player, SpeakClasses& type, const std::string& message);
 
+		// The channel's limits (chatchannels.xml): false tells the player why
+		bool checkLimits(const Player& player) const;
+		// Starts the player's slow-down
+		void startSlowDown(const Player& player);
+
 	protected:
+		bool isExempt(const Player& player) const;
+
 		UsersMap users;
+
+		// Player GUID, when they last wrote here (while the slow-down runs)
+		std::map<uint32_t, int64_t> lastMessages;
 
 		std::string name;
 
@@ -79,6 +96,10 @@ class ChatChannel
 		int32_t onJoinEvent = -1;
 		int32_t onLeaveEvent = -1;
 		int32_t onSpeakEvent = -1;
+
+		uint32_t minimumLevel = 0;
+		uint32_t slowDownSeconds = 0;
+		ChannelSpeakers speakers = ChannelSpeakers::EVERYONE;
 
 		uint16_t id;
 		bool publicChannel = false;
