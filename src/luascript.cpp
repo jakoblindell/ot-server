@@ -1632,6 +1632,11 @@ void LuaScriptInterface::registerFunctions()
 	registerEnumIn("configKeys", ConfigManager::STACK_CUMULATIVES)
 	registerEnumIn("configKeys", ConfigManager::CORPSE_OWNER_ENABLED)
 	registerEnumIn("configKeys", ConfigManager::CORPSE_OWNER_TIME)
+	registerEnumIn("configKeys", ConfigManager::PARTY_SHARE_LEVEL_SPAN)
+	registerEnumIn("configKeys", ConfigManager::PARTY_SHARE_RANGE)
+	registerEnumIn("configKeys", ConfigManager::PARTY_SHARE_ACTIVE_MINUTES)
+	registerEnumIn("configKeys", ConfigManager::PARTY_SHARE_BONUS)
+	registerEnumIn("configKeys", ConfigManager::PARTY_SHARE_BONUS_MAX)
 	registerEnumIn("configKeys", ConfigManager::REPLACE_KICK_ON_LOGIN)
 	registerEnumIn("configKeys", ConfigManager::ALLOW_CLONES)
 	registerEnumIn("configKeys", ConfigManager::BIND_ONLY_GLOBAL_ADDRESS)
@@ -2087,6 +2092,7 @@ void LuaScriptInterface::registerFunctions()
 
 	registerMethod("Player", "sendTextMessage", LuaScriptInterface::luaPlayerSendTextMessage);
 	registerMethod("Player", "sendExtendedOpcode", LuaScriptInterface::luaPlayerSendExtendedOpcode);
+	registerMethod("Player", "sendPartyStatus", LuaScriptInterface::luaPlayerSendPartyStatus);
 	registerMethod("Player", "sendPrivateMessage", LuaScriptInterface::luaPlayerSendPrivateMessage);
 	registerMethod("Player", "channelSay", LuaScriptInterface::luaPlayerChannelSay);
 	registerMethod("Player", "openChannel", LuaScriptInterface::luaPlayerOpenChannel);
@@ -8446,6 +8452,19 @@ int LuaScriptInterface::luaPlayerSendExtendedOpcode(lua_State* L)
 	const std::string& buffer = getString(L, 3);
 	player->sendExtendedOpcode(opcode, buffer);
 	pushBoolean(L, true);
+	return 1;
+}
+
+int LuaScriptInterface::luaPlayerSendPartyStatus(lua_State* L)
+{
+	// player:sendPartyStatus()
+	Player* player = getUserdata<Player>(L, 1);
+	if (player) {
+		player->sendPartyStatus();
+		pushBoolean(L, true);
+	} else {
+		lua_pushnil(L);
+	}
 	return 1;
 }
 

@@ -22,6 +22,7 @@
 #include "creature.h"
 #include "game.h"
 #include "monster.h"
+#include "party.h"
 #include "configmanager.h"
 #include "scheduler.h"
 
@@ -652,6 +653,7 @@ void Creature::onDeath()
 	const uint32_t inFightTicks = g_config.getNumber(ConfigManager::PZ_LOCKED);
 	int32_t mostDamage = 0;
 	std::map<Creature*, uint64_t> experienceMap;
+	std::map<Party*, uint64_t> partyExperienceMap;
 	for (const auto& it : damageMap) {
 		if (Creature* attacker = g_game.getCreatureByID(it.first)) {
 			CountBlock_t cb = it.second;
@@ -664,9 +666,23 @@ void Creature::onDeath()
 				uint64_t gainExp = getGainedExperience(attacker);
 				if (Player* attackerPlayer = attacker->getPlayer()) {
 					attackerPlayer->removeAttacked(getPlayer());
-					Party* party = attackerPlayer->getParty();
-					if (party && party->getLeader() && party->isSharedExperienceActive() && party->isSharedExperienceEnabled()) {
-						attacker = party->getLeader();
+				}
+
+				// A monster killed by a party that shares: its members' (and
+				// their summons') experience goes to the whole party. Settled
+				// here for the whole kill, before a member who levels up can
+				// change who shares.
+				if (!getPlayer()) {
+					Creature* attackerMaster = attacker->getMaster();
+					const Player* sharer = attackerMaster ? attackerMaster->getPlayer() : attacker->getPlayer();
+					Party* party = sharer ? sharer->getParty() : nullptr;
+					if (party) {
+						party->updateSharedExperience();
+						if (party->isSharedExperienceActive() && party->isSharedExperienceEnabled()) {
+							// (half for a summon's part, as for a lone master)
+							partyExperienceMap[party] += attackerMaster ? gainExp / 2 : gainExp;
+							continue;
+						}
 					}
 				}
 
@@ -679,6 +695,10 @@ void Creature::onDeath()
 				}
 			}
 		}
+	}
+
+	for (const auto& it : partyExperienceMap) {
+		it.first->shareExperience(it.second, this);
 	}
 
 	for (const auto& it : experienceMap) {
@@ -790,9 +810,11 @@ void Creature::changeHealth(int32_t healthChange, bool sendHealthChange/* = true
 
 void Creature::gainHealth(Creature* healer, int32_t healthGain)
 {
+	const int32_t oldHealth = health;
 	changeHealth(healthGain);
 	if (healer) {
-		healer->onTargetCreatureGainHealth(this, healthGain);
+		// (healing a creature at full health heals nothing)
+		healer->onTargetCreatureGainHealth(this, health - oldHealth);
 	}
 }
 

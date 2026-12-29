@@ -6,7 +6,7 @@
 -- data. Our client asks for the journal when the hub's Journal opens, for the
 -- character sheet when the Character button is pressed and for the status
 -- when a tasks tab opens.
-local INTERVALS = { journal = 5000, character = 2000, status = 1000 }
+local INTERVALS = { journal = 5000, character = 2000, status = 1000, party = 1000 }
 
 local senders = {
 	-- "journal": the Journal's Quests and Chests (long lists, sent when asked)
@@ -14,6 +14,10 @@ local senders = {
 	-- "character": the hub's character sheet (ot-server#50)
 	character = function(player) CharacterSheet.send(player) end,
 	status = function(player) DailyHunts.sendStatus(player) end,
+	-- "party": who is in the party and whether it shares experience
+	-- (ot-server#25). Changes are sent by themselves; our client asks when
+	-- it (re)connects.
+	party = function(player) player:sendPartyStatus() end,
 }
 
 local lastAnswered = {} -- [request][guid] = os.mtime() of the last answer
@@ -57,6 +61,8 @@ function onExtendedOpcode(player, opcode, buffer)
 			answer(player, 'journal')
 		elseif buffer == 'character' and CharacterSheet then
 			answer(player, 'character')
+		elseif buffer == 'party' then
+			answer(player, 'party')
 		-- "reportToken": a one-time token for a bug report (ot-server#48),
 		-- with its own limit
 		elseif buffer == 'reportToken' and ClientReports then

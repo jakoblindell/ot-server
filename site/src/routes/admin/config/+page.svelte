@@ -16,11 +16,16 @@
 		weekly: 'Every week',
 		monthly: 'Every month',
 		yearly: 'Every year',
-		never: 'Never'
+		never: 'Never',
+		'1/2': 'Half (1/2)',
+		'2/3': 'Two thirds (2/3)',
+		'3/4': 'Three quarters (3/4)',
+		'0/1': 'Any levels'
 	};
 	const GROUPS = [
 		{ title: 'Server', keys: ['motd', 'maxPlayers', 'kickIdlePlayerAfterMinutes', 'freePremium', 'showFullMap'] },
 		{ title: 'Experience and skills', keys: ['experienceStages', 'rateExp', 'rateSkill', 'rateMagic'] },
+		{ title: 'Parties', keys: ['partyShareLevelSpan', 'partyShareRange', 'partyShareActiveMinutes', 'partyShareBonus', 'partyShareBonusMax'] },
 		{ title: 'Monsters and loot', keys: ['rateLoot', 'rateSpawn', 'autoStackCumulatives', 'corpseOwnerEnabled', 'corpseOwnerTime'] },
 		{ title: 'Fighting and dying', keys: ['worldType', 'protectionLevel', 'deathLosePercent', 'killsDayRedSkull', 'killsWeekRedSkull', 'killsMonthRedSkull'] },
 		{ title: 'Houses', keys: ['houseRentPeriod'] }

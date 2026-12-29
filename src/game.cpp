@@ -4447,7 +4447,12 @@ void Game::playerEnableSharedPartyExperience(uint32_t playerId, bool sharedExpAc
 	}
 
 	Party* party = player->getParty();
-	if (!party || player->hasCondition(CONDITION_INFIGHT)) {
+	if (!party || party->getLeader() != player) {
+		return;
+	}
+
+	if (player->hasCondition(CONDITION_INFIGHT)) {
+		player->sendTextMessage(MESSAGE_STATUS_SMALL, "You can switch shared experience when your fight is over.");
 		return;
 	}
 

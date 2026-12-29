@@ -1266,6 +1266,10 @@ void Player::onThink(uint32_t interval)
 	}
 
 	addOfflineTrainingTime(interval);
+
+	if (party && party->getLeader() == this) {
+		party->updateStatus();
+	}
 }
 
 uint32_t Player::isMuted() const
@@ -3285,10 +3289,6 @@ void Player::onAttacked()
 void Player::onIdleStatus()
 {
 	Creature::onIdleStatus();
-
-	if (party) {
-		party->clearPlayerPoints(this);
-	}
 }
 
 void Player::onPlacedCreature()
@@ -3378,12 +3378,6 @@ void Player::gainExperience(uint64_t gainExp, Creature* source)
 void Player::onGainExperience(uint64_t gainExp, Creature* target)
 {
 	if (hasFlag(PlayerFlag_NotGainExperience)) {
-		return;
-	}
-
-	if (target && !target->getPlayer() && party && party->isSharedExperienceActive() && party->isSharedExperienceEnabled()) {
-		party->shareExperience(gainExp, target);
-		//We will get a share of the experience through the sharing mechanism
 		return;
 	}
 
@@ -3973,6 +3967,12 @@ PartyShields_t Player::getPartyShield(const Player* player) const
 	}
 
 	return SHIELD_NONE;
+}
+
+// (extended opcode 106, like the client's other pages: DailyHunts.OPCODE)
+void Player::sendPartyStatus() const
+{
+	sendExtendedOpcode(106, party ? party->getStatus() : "{\"party\":{\"members\":[]}}");
 }
 
 bool Player::isInviting(const Player* player) const
