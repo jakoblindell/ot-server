@@ -505,7 +505,7 @@ std::string Party::getShareReason() const
 			break;
 		case PARTYSHARE_INACTIVE: {
 			const int32_t minutes = g_config.getNumber(ConfigManager::PARTY_SHARE_ACTIVE_MINUTES);
-			ss << "Not active: " << player->getName() << " has not attacked a monster or healed a member in the last " << minutes << (minutes == 1 ? " minute." : " minutes.");
+			ss << "Not active: " << player->getName() << " has not attacked a monster or healed a member in the last " << (minutes == 1 ? "minute." : std::to_string(minutes) + " minutes.");
 			break;
 		}
 		default:
