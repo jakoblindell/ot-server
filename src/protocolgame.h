@@ -72,6 +72,7 @@ class ProtocolGame final : public Protocol
 		// send it); classic clients do not get it
 		void sendVocation();
 		void sendHungry(bool hungry);
+		void sendCooldown(const char* kind, int32_t milliseconds);
 		// Tells our client (browser or OTClient) that a corpse on the map is
 		// the player's and not opened yet, or that the player opened the
 		// container there; the client marks unopened corpses

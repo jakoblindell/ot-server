@@ -803,6 +803,11 @@ class Player final : public Creature, public Cylinder
 				client->sendExtendedOpcode(opcode, buffer);
 			}
 		}
+		void sendCooldown(const char* kind, int32_t milliseconds) const {
+			if (client) {
+				client->sendCooldown(kind, milliseconds);
+			}
+		}
 		void sendCorpseMark(const Item* corpse, bool opened) const {
 			if (client) {
 				client->sendCorpseMark(corpse, opened);
