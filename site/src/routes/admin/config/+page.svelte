@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import SaveBar from '$lib/components/admin/SaveBar.svelte';
+	import { SPEAKERS } from '$lib/chatchannels';
 	import { trackDirty } from '$lib/dirty';
 	import { saveForm } from '$lib/saveform';
 
@@ -36,6 +37,7 @@
 
 	let dirty = $state(false);
 	let siteDirty = $state(false);
+	let chatDirty = $state(false);
 </script>
 
 {#snippet setting(field: Field, value: string | undefined, uses: string | undefined = undefined)}
@@ -100,6 +102,29 @@
 		<SaveBar {dirty} history={false} />
 	</form>
 	{/key}
+
+	{#key JSON.stringify(data.channels)}
+	<form method="POST" action="?/chat" class="stacked" use:trackDirty={(now) => (chatDirty = now)} use:enhance={saveForm()}>
+		<section class="panel">
+			<div class="panel-head"><h2>Chat channels</h2><a href="/admin/files?file=data%2Fchatchannels%2Fchatchannels.xml">Edit as a file</a></div>
+			<p class="muted chat-hint">Game masters can always write. In Help, so can tutors; they mute someone for an hour with “!mute Name” and undo it with “!unmute Name”.</p>
+			{#each data.channels as channel (channel.id)}
+				<fieldset class="channel">
+					<legend>{channel.name}</legend>
+					<label><span>Lowest level to write</span><input name="{channel.id}.level" inputmode="numeric" value={channel.level} /></label>
+					<label><span>Seconds between messages</span><input name="{channel.id}.seconds" inputmode="numeric" value={channel.seconds} /></label>
+					<label
+						><span>Who may write</span>
+						<select name="{channel.id}.speak" value={channel.speak}>
+							{#each SPEAKERS as { value, label } (value)}<option {value}>{label}</option>{/each}
+						</select></label
+					>
+				</fieldset>
+			{/each}
+		</section>
+		<SaveBar dirty={chatDirty} history={false} />
+	</form>
+	{/key}
 {/if}
 
 {#key JSON.stringify(data.siteValues)}
@@ -122,6 +147,36 @@
 		display: grid;
 		gap: 16px;
 		max-width: 920px;
+	}
+	.chat-hint {
+		margin: 0;
+		padding: 12px 16px;
+		font-size: 13px;
+	}
+	.channel {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+		gap: 8px 16px;
+		margin: 0;
+		padding: 10px 16px 14px;
+		border: 0;
+		border-top: 1px solid var(--a-line-soft);
+	}
+	.channel legend {
+		float: left;
+		grid-column: 1 / -1;
+		padding: 0;
+		font-weight: 600;
+	}
+	.channel label {
+		display: grid;
+		gap: 4px;
+		min-width: 0;
+		font-size: 13px;
+	}
+	.channel :is(input, select) {
+		width: 100%;
+		min-width: 0;
 	}
 	.setting .waiting {
 		color: var(--a-warn-soft);

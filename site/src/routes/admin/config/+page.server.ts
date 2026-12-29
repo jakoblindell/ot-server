@@ -1,6 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import { applyFile } from '$lib/server/apply';
-import { available, CONFIG_FIELDS, readConfig, readStaged, saveStaged, writeConfig } from '$lib/server/gamefiles';
+import { CHANNELS_FILE, readChannels, writeChannels } from '$lib/server/chatchannels';
+import { available, checkContent, CONFIG_FIELDS, readConfig, readStaged, saveStaged, writeConfig } from '$lib/server/gamefiles';
 import { serverState, waitingSettings } from '$lib/server/serverstate';
 import { getSettings, setSetting, SITE_FIELDS, siteFieldError } from '$lib/server/settings';
 import { audit, requireStaff } from '$lib/server/staff';
@@ -10,9 +11,9 @@ export const load: PageServerLoad = async (event) => {
 	await requireStaff(event, 'files');
 	const site = { siteFields: SITE_FIELDS, siteValues: await getSettings() };
 	if (!(await available())) return { available: false as const, ...site };
-	const [file, state] = await Promise.all([readStaged('config.lua'), serverState()]);
+	const [file, chat, state] = await Promise.all([readStaged('config.lua'), readStaged(CHANNELS_FILE), serverState()]);
 	const values = file ? readConfig(file.content) : {};
-	return { available: true as const, fields: CONFIG_FIELDS, values, uses: state.uses ?? {}, waiting: waitingSettings(values, state.uses), ...site };
+	return { available: true as const, fields: CONFIG_FIELDS, values, channels: chat ? readChannels(chat.content) : [], uses: state.uses ?? {}, waiting: waitingSettings(values, state.uses), ...site };
 };
 
 export const actions: Actions = {
@@ -50,6 +51,30 @@ export const actions: Actions = {
 		if (!waiting.length) return { message: fields.length ? `Live on the server: ${changed}.` : 'The server uses these settings.' };
 		const labels = CONFIG_FIELDS.filter((field) => waiting.includes(field.key)).map((field) => field.label);
 		return { warning: `Saved. ${labels.join(' and ')} ${labels.length > 1 ? 'change' : 'changes'} when the server restarts; everything else is live.` };
+	},
+	chat: async (event) => {
+		const staff = await requireStaff(event, 'files');
+		const form = await event.request.formData();
+		const file = await readStaged(CHANNELS_FILE);
+		if (!file) return fail(500, { error: `${CHANNELS_FILE} is missing.` });
+		let content: string;
+		try {
+			content = writeChannels(file.content, (id, key) => {
+				const value = form.get(`${id}.${key}`);
+				return value === null ? null : String(value);
+			});
+		} catch (error) {
+			return fail(400, { error: (error as Error).message });
+		}
+		const problem = checkContent(CHANNELS_FILE, content);
+		if (problem) return fail(400, { error: `Not saved: ${problem}` });
+		const changed = await saveStaged(CHANNELS_FILE, content, staff.name, 'Edit the chat channels');
+		if (changed) await audit(event, 'files.edit', `Edited ${CHANNELS_FILE}`);
+		if (form.get('when') !== 'now') return { message: changed ? 'Chat channels saved for the next restart.' : 'Nothing changed.' };
+		const applied = await applyFile(event, CHANNELS_FILE, staff.name);
+		if (applied.state === 'failed') return fail(400, { error: applied.message });
+		if (applied.state === 'waiting') return { warning: applied.message };
+		return { message: 'The chat channels are live on the server.' };
 	},
 	site: async (event) => {
 		await requireStaff(event, 'files');

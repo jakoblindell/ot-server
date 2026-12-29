@@ -128,6 +128,69 @@ bool ChatChannel::talk(const Player& fromPlayer, SpeakClasses type, const std::s
 	return true;
 }
 
+bool ChatChannel::isExempt(const Player& player) const
+{
+	// (tutors answer in the Help channel as fast as they need)
+	return player.getAccountType() >= (id == CHANNEL_HELP ? ACCOUNT_TYPE_TUTOR : ACCOUNT_TYPE_GAMEMASTER);
+}
+
+bool ChatChannel::checkLimits(const Player& player) const
+{
+	if (isExempt(player)) {
+		return true;
+	}
+
+	if (speakers == ChannelSpeakers::GAMEMASTERS) {
+		player.sendCancelMessage("Only game masters may write in " + name + ".");
+		return false;
+	}
+
+	if (speakers == ChannelSpeakers::TUTORS && player.getAccountType() < ACCOUNT_TYPE_TUTOR) {
+		player.sendCancelMessage("Only tutors and game masters may write in " + name + ".");
+		return false;
+	}
+
+	if (player.getLevel() < minimumLevel) {
+		player.sendCancelMessage("You need level " + std::to_string(minimumLevel) + " to write in " + name + ".");
+		return false;
+	}
+
+	auto it = lastMessages.find(player.getGUID());
+	if (it != lastMessages.end()) {
+		int64_t left = it->second + static_cast<int64_t>(slowDownSeconds) * 1000 - OTSYS_TIME();
+		if (left > 0) {
+			int64_t seconds = (left + 999) / 1000;
+			std::ostringstream ss;
+			ss << "You may write in " << name << " again in ";
+			if (seconds >= 60) {
+				ss << seconds / 60 << " min ";
+			}
+			ss << seconds % 60 << " s.";
+			player.sendCancelMessage(ss.str());
+			return false;
+		}
+	}
+	return true;
+}
+
+void ChatChannel::startSlowDown(const Player& player)
+{
+	if (slowDownSeconds == 0 || isExempt(player)) {
+		return;
+	}
+
+	int64_t now = OTSYS_TIME();
+	int64_t over = now - static_cast<int64_t>(slowDownSeconds) * 1000;
+	for (auto it = lastMessages.begin(); it != lastMessages.end();) {
+		if (it->second <= over) {
+			it = lastMessages.erase(it);
+		} else {
+			++it;
+		}
+	}
+	lastMessages[player.getGUID()] = now;
+}
+
 bool ChatChannel::executeCanJoinEvent(const Player& player)
 {
 	if (canJoinEvent == -1) {
@@ -277,8 +340,26 @@ bool Chat::load()
 	}
 
 	for (auto channelNode : doc.child("channels").children()) {
-		ChatChannel channel(pugi::cast<uint16_t>(channelNode.attribute("id").value()), channelNode.attribute("name").as_string());
+		uint16_t channelId = pugi::cast<uint16_t>(channelNode.attribute("id").value());
+		// (on a reload the channel stays, with the players who have it open)
+		ChatChannel& channel = normalChannels[channelId];
+		channel.id = channelId;
+		channel.name = channelNode.attribute("name").as_string();
 		channel.publicChannel = channelNode.attribute("public").as_bool();
+		channel.minimumLevel = channelNode.attribute("level").as_uint();
+		channel.slowDownSeconds = channelNode.attribute("seconds").as_uint();
+
+		std::string speakers = channelNode.attribute("speak").as_string("everyone");
+		if (speakers == "gamemasters") {
+			channel.speakers = ChannelSpeakers::GAMEMASTERS;
+		} else if (speakers == "tutors") {
+			channel.speakers = ChannelSpeakers::TUTORS;
+		} else {
+			if (speakers != "everyone") {
+				std::cout << "[Warning - Chat::load] Channel " << channel.name << ": unknown speak value " << speakers << std::endl;
+			}
+			channel.speakers = ChannelSpeakers::EVERYONE;
+		}
 
 		pugi::xml_attribute scriptAttribute = channelNode.attribute("script");
 		if (scriptAttribute) {
@@ -292,8 +373,7 @@ bool Chat::load()
 			}
 		}
 
-		removedChannels.remove(channel.id);
-		normalChannels[channel.id] = channel;
+		removedChannels.remove(channelId);
 	}
 
 	for (uint16_t channelId : removedChannels) {
@@ -472,11 +552,15 @@ bool Chat::talkToChannel(const Player& player, SpeakClasses type, const std::str
 		type = TALKTYPE_CHANNEL_Y;
 	}
 
-	if (!channel->executeOnSpeakEvent(player, type, text)) {
+	if (!channel->checkLimits(player) || !channel->executeOnSpeakEvent(player, type, text)) {
 		return false;
 	}
 
-	return channel->talk(player, type, text);
+	if (!channel->talk(player, type, text)) {
+		return false;
+	}
+	channel->startSlowDown(player);
+	return true;
 }
 
 ChannelList Chat::getChannelList(const Player& player)
